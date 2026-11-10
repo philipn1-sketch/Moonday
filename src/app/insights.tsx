@@ -40,7 +40,7 @@ export default function Insights() {
     <Screen>
       <View style={styles.head}><T style={[type.title, { fontSize: 28 }]} accessibilityRole="header">{t('Insights')}</T></View>
       {!plus ? (
-        <View style={styles.body}><PlusCard feature="insights" /></View>
+        <View style={[styles.body, { flex: 1 }]}><PlusCard feature="insights" /></View>
       ) : (
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.tiles}>

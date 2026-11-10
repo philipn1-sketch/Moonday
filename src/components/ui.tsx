@@ -4,7 +4,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SNACKBAR_MS } from '../config';
 import { useApp } from '../state/AppState';
 import { usePalette } from '../state/theme';
 import { line, radius, space, TAP, type, wash } from '../theme';
@@ -38,7 +37,7 @@ export function PrimaryButton({ label, onPress, hint, testID }: { label: string;
       accessibilityHint={hint}
       style={({ pressed }) => [styles.primary, { backgroundColor: p.accent, opacity: pressed ? 0.85 : 1 }]}
     >
-      <T tone="onAccent" style={type.title} maxFontSizeMultiplier={1.6}>{label}</T>
+      <T tone="onAccent" style={[type.title, { textAlign: 'center' }]} maxFontSizeMultiplier={1.6}>{label}</T>
     </Pressable>
   );
 }
@@ -131,9 +130,7 @@ export function SnackbarSlot() {
     y.setValue(reduce ? 1 : 0);
     Animated.spring(y, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 0 }).start();
     AccessibilityInfo.announceForAccessibility(snack.message);
-    const t = setTimeout(hideSnack, SNACKBAR_MS);
-    return () => clearTimeout(t);
-  }, [snack, hideSnack, y]);
+  }, [snack, y]);
 
   if (!snack) return null;
   return (

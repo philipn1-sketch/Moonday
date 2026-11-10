@@ -75,7 +75,7 @@ export default function Welcome() {
                 options={[{ value: 'track', label: t('My cycle') }, { value: 'conceive', label: t('Conceiving') }, { value: 'pregnant', label: t('Pregnant') }]} />
               <T tone="muted" style={type.label}>
                 {goal === 'track' ? t('Know when your period is coming and how you feel through your cycle.')
-                  : goal === 'conceive' ? t('See your fertile window and best days to try, with ovulation tests and temperature.')
+                  : goal === 'conceive' ? t('See your fertile window and your best days to try.')
                     : t('Follow your pregnancy week by week, with your due date.')}
               </T>
             </View>

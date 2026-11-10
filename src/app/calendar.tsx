@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { TabBar } from '../components/TabBar';
-import { PillButton, Screen, T } from '../components/ui';
+import { PillButton, Screen, SnackbarSlot, T } from '../components/ui';
 import { periodsFrom, upcoming } from '../core/cycle';
 import { dateOf, diff, keyOf } from '../core/days';
 import { isEmptyDay } from '../core/sync';
@@ -19,16 +19,18 @@ const inside = (d: DayKey, a: DayKey, b: DayKey) => diff(a, d) >= 0 && diff(d, b
 
 /** A month at a time: her logged periods, the predicted ones, the fertile window and ovulation. Tap a day to log it. */
 export default function Calendar() {
-  const { days, prediction, todayKey, dayLog, viewOnly } = useApp();
+  const { days, prediction, todayKey, dayLog, viewOnly, settings } = useApp();
   const p = usePalette();
   const [month, setMonth] = useState(() => {
     const d = dateOf(todayKey);
     return new Date(d.getFullYear(), d.getMonth(), 1, 12);
   });
   const periods = periodsFrom(days);
-  const future = upcoming(prediction, 8, todayKey);
+  // in pregnancy there is no next period or fertile window to draw: only what she logged
+  const pregnant = settings.goal === 'pregnant';
+  const future = pregnant ? [] : upcoming(prediction, 8, todayKey);
   // the current cycle's fertile window, then the predicted ones
-  const windows = [...(prediction.fertile && prediction.ovulation ? [{ fertile: prediction.fertile, ovulation: prediction.ovulation }] : []), ...future];
+  const windows = pregnant ? [] : [...(prediction.fertile && prediction.ovulation ? [{ fertile: prediction.fertile, ovulation: prediction.ovulation }] : []), ...future];
 
   const markOf = (d: DayKey): Mark => {
     if (periods.some((x) => inside(d, x.start, x.end)) || dayLog(d).flow) return 'period';
@@ -93,6 +95,7 @@ export default function Calendar() {
           <T tone="muted" style={[type.small, { marginTop: space.s }]}>{t('Predictions are estimates and are not a form of contraception.')}</T>
         </View>
       </ScrollView>
+      <View style={{ paddingHorizontal: space.side }}><SnackbarSlot /></View>
       <TabBar current="calendar" />
     </Screen>
   );

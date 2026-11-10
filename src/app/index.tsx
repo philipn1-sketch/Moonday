@@ -6,13 +6,14 @@ import { CycleDial } from '../components/CycleDial';
 import { PlusCard } from '../components/PlusGate';
 import { PregnancyView } from '../components/PregnancyView';
 import { TabBar } from '../components/TabBar';
-import { Card, PrimaryButton, Screen, SnackbarSlot, T } from '../components/ui';
+import { Card, PrimaryButton, Screen, SecondaryButton, SnackbarSlot, T } from '../components/ui';
 import { chanceOn, flagsFor } from '../core/cycle';
 import { addDays, dateOf, diff } from '../core/days';
 import { PHASE_NAME, PHASE_TIP } from '../core/options';
 import { isEmptyDay } from '../core/sync';
 import { t, tn } from '../i18n';
 import { useApp } from '../state/AppState';
+import { FLAG_TEXT } from '../core/report';
 import { usePalette } from '../state/theme';
 import { phaseColor, radius, space, type, wash } from '../theme';
 
@@ -52,10 +53,26 @@ export default function Today() {
 
   const dial = Math.min(320, Math.max(220, area - 40));
   if (!settings.onboarded && days.length === 0) return <Redirect href="/welcome" />;
-  if (plus && settings.goal === 'pregnant' && settings.pregnancyStart) {
+  // her pregnancy week is hers with or without Plus: the cycle view would call her period weeks late
+  if (settings.goal === 'pregnant' && settings.pregnancyStart) {
     return (
       <Screen>
         <PregnancyView start={settings.pregnancyStart} day={todayKey} name={settings.name} />
+        <TabBar current="today" />
+      </Screen>
+    );
+  }
+  // pregnant, but the date her last period started isn't set yet: ask for it rather than offer to log a period
+  if (settings.goal === 'pregnant') {
+    return (
+      <Screen>
+        <View style={[styles.body, { flex: 1, paddingTop: space.xl }]}>
+          {settings.name ? <T style={type.title}>{t('Hi {name}', { name: settings.name })}</T> : null}
+          <Card style={{ gap: space.m }}>
+            <T style={type.body}>{t('When did your last period start before the pregnancy?')}</T>
+            <SecondaryButton label={t('Settings')} onPress={() => router.push('/settings')} testID="set-pregnancy-date" strong />
+          </Card>
+        </View>
         <TabBar current="today" />
       </Screen>
     );
@@ -106,7 +123,6 @@ export default function Today() {
             <T style={[type.title, { color: chance === 'low' ? p.muted : p.fertile }]} testID="chance">
               {chance === 'high' ? t('High') : chance === 'medium' ? t('Medium') : t('Low')}
             </T>
-            <T tone="muted" style={type.small}>{t('Ovulation tests and temperature in your log make this more accurate.')}</T>
           </Card>
         )}
 
@@ -137,7 +153,7 @@ export default function Today() {
         {flags.length > 0 && (
           <Card style={{ gap: space.xs, borderWidth: 1.5, borderColor: wash(p.period, '80') }}>
             <T style={type.body}>{t('Worth mentioning to a doctor')}</T>
-            <T tone="muted" style={type.label}>{t('Your recent cycles show a pattern a doctor or nurse may want to know about. See Insights.')}</T>
+            {flags.map((f) => <T key={f} tone="muted" style={type.label}>{`• ${t(FLAG_TEXT[f])}`}</T>)}
           </Card>
         )}
         <T tone="muted" style={[type.small, { textAlign: 'center' }]}>

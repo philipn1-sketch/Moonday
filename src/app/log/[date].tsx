@@ -15,6 +15,16 @@ import { line, radius, space, type, wash } from '../../theme';
 
 type Options = readonly { id: string; label: string }[];
 
+/** A titled group of the log. It lives out here so typing in a field inside it never rebuilds the field. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: space.s }}>
+      <T tone="muted" style={[type.small, { textTransform: 'uppercase' }]} accessibilityRole="header">{title}</T>
+      {children}
+    </View>
+  );
+}
+
 /**
  * A number she types. What she typed is kept as she typed it, so "36." is still there for the "5" that follows;
  * the number itself is read from it each time.
@@ -68,12 +78,6 @@ export default function LogDay() {
           </Pressable>
         );
       })}
-    </View>
-  );
-  const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-    <View style={{ gap: space.s }}>
-      <T tone="muted" style={[type.small, { textTransform: 'uppercase' }]} accessibilityRole="header">{title}</T>
-      {children}
     </View>
   );
   const number = (value: number | undefined, onChange: (n: number | undefined) => void, unit: string, testID: string, placeholder: string) => (

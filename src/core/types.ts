@@ -92,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   units: 'metric',
   onboarded: false,
-  reminders: { period: true, fertile: false, pill: null, log: null, at: 9 * 60, discreet: false },
+  // discreet from the start: a reminder on the lock screen says nothing about her period unless she chooses that
+  reminders: { period: true, fertile: false, pill: null, log: null, at: 9 * 60, discreet: true },
   lock: false,
 };
