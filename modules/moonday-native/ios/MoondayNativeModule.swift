@@ -5,6 +5,7 @@ import WatchConnectivity
 /// The app group shared with the widget and the Siri shortcuts.
 let moondayGroup = "group.com.quickquotegroup.moonday"
 let glanceKey = "moonday.glance"
+let pendingKey = "moonday.pending"
 
 /**
  Jobs the app's JavaScript can't do by itself:
@@ -42,17 +43,26 @@ public class MoondayNativeModule: Module {
     }
 
     Function("takePendingActions") { () -> [[String: Any]] in
-      return self.bridge.takePending()
+      // taps on the Watch, and what Siri was asked to do while the app was not running
+      var out = self.bridge.takePending()
+      if let shared = UserDefaults(suiteName: moondayGroup), let waiting = shared.array(forKey: pendingKey) as? [[String: Any]], !waiting.isEmpty {
+        shared.removeObject(forKey: pendingKey)
+        out.append(contentsOf: waiting)
+      }
+      return out
     }
 
     Function("healthAvailable") { () -> Bool in
       return HKHealthStore.isHealthDataAvailable()
     }
 
-    /// Asks once for permission to read and write Menstrual Flow. Resolves when she has answered.
+    /// Asks once for permission to read and write Menstrual Flow. Resolves when she has answered, with whether
+    /// Moonday may write: the request itself succeeds even when she says no.
     AsyncFunction("requestHealth") { (promise: Promise) in
       guard HKHealthStore.isHealthDataAvailable() else { return promise.resolve(false) }
-      self.health.requestAuthorization(toShare: [self.flowType], read: [self.flowType]) { ok, _ in promise.resolve(ok) }
+      self.health.requestAuthorization(toShare: [self.flowType], read: [self.flowType]) { _, _ in
+        promise.resolve(self.health.authorizationStatus(for: self.flowType) == .sharingAuthorized)
+      }
     }
 
     /// Replaces what Moonday wrote for one day ("2026-11-10") with this flow, or removes it when flow is null.
@@ -161,6 +171,14 @@ final class WatchBridge: NSObject, WCSessionDelegate {
   }
 
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+    if let json = UserDefaults(suiteName: moondayGroup)?.string(forKey: glanceKey) {
+      lastSent = ""
+      send(json)
+    }
+  }
+
+  /// The Watch app was installed, or the Watch paired, after the summary was last offered: offer it again.
+  func sessionWatchStateDidChange(_ session: WCSession) {
     if let json = UserDefaults(suiteName: moondayGroup)?.string(forKey: glanceKey) {
       lastSent = ""
       send(json)
