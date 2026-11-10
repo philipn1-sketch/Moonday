@@ -65,6 +65,6 @@ export function glanceFor(days: DayLog[], s: Settings, day: DayKey): Glance {
   };
 }
 
-/** Today and the next days, so the widget moves on at midnight without the app being opened. */
-export const glanceDays = (days: DayLog[], s: Settings, from: DayKey, count = 7): Glance[] =>
+/** Today and the next month, so the widget moves on at midnight even when the app isn't opened for weeks. */
+export const glanceDays = (days: DayLog[], s: Settings, from: DayKey, count = 30): Glance[] =>
   Array.from({ length: count }, (_, i) => glanceFor(days, s, addDays(from, i)));

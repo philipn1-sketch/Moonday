@@ -17,7 +17,11 @@ export function shareGlance(days: Glance[], plus: boolean, hidden = false): void
   if (key === last || Platform.OS !== 'ios' || days.length === 0) return;
   last = key;
   try {
-    native.setGlance(JSON.stringify({ ...days[0], plus }));
+    // with the Moonday lock on, Siri and the Watch get no more than the widget does
+    const summary: Glance = hidden
+      ? { day: days[0].day, name: '', headline: t('Open Moonday to see your cycle.'), detail: '', phase: '', tone: 'calm', next: '', short: '' }
+      : days[0];
+    native.setGlance(JSON.stringify({ ...summary, plus }));
     const entries = days.map((g, i) => ({
       date: i === 0 ? new Date() : dateOf(g.day),
       // with the Moonday lock on, the widget keeps her cycle off the home and lock screen

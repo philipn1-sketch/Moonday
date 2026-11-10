@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { PlusCard } from '../components/PlusGate';
 import { TabBar } from '../components/TabBar';
 import { Card, Screen, SecondaryButton, T } from '../components/ui';
-import { flagsFor, periodsFrom, predict, type Phase } from '../core/cycle';
+import { flagsFor, periodsFrom, phaseOn, type Phase } from '../core/cycle';
 import { FLAG_TEXT, reportHtml } from '../core/report';
 import { shareReport } from '../services/report';
 import { diff } from '../core/days';
@@ -24,11 +24,11 @@ export default function Insights() {
   const recent = periods.slice(1).map((x, i) => ({ start: periods[i].start, length: diff(periods[i].start, x.start) })).slice(-6);
   const max = Math.max(36, ...recent.map((r) => r.length));
 
-  // which symptoms she logs most in each phase, from the day's phase as it was predicted at the time
+  // which symptoms she logs most in each phase, from the phase each day turned out to be in
   const byPhase = new Map<Phase, Map<string, number>>();
   for (const d of days) {
     if (!d.symptoms?.length) continue;
-    const phase = predict(days, settings, d.date).phase;
+    const phase = phaseOn(days, settings, d.date, periods);
     if (!phase) continue;
     const m = byPhase.get(phase) ?? new Map<string, number>();
     for (const s of d.symptoms) m.set(s, (m.get(s) ?? 0) + 1);

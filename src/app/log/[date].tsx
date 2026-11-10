@@ -15,6 +15,25 @@ import { line, radius, space, type, wash } from '../../theme';
 
 type Options = readonly { id: string; label: string }[];
 
+/**
+ * A number she types. What she typed is kept as she typed it, so "36." is still there for the "5" that follows;
+ * the number itself is read from it each time.
+ */
+function NumberInput({ value, onChange, testID, placeholder, color, placeholderColor }: {
+  value: number | undefined; onChange: (n: number | undefined) => void; testID: string; placeholder: string; color: string; placeholderColor: string;
+}) {
+  const [text, setText] = useState(value === undefined ? '' : String(value));
+  return (
+    <TextInput testID={testID} keyboardType="decimal-pad" value={text} placeholder={placeholder} placeholderTextColor={placeholderColor}
+      onChangeText={(s) => {
+        const typed = s.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+        setText(typed);
+        const n = parseFloat(typed);
+        onChange(Number.isFinite(n) ? n : undefined);
+      }} style={[type.title, { color, flex: 1 }]} accessibilityLabel={placeholder} />
+  );
+}
+
 /** Everything about one day, in tap sized chips. Nothing is required; saving keeps only what she picked. */
 export default function LogDay() {
   const { date } = useLocalSearchParams<{ date: string }>();
@@ -59,11 +78,7 @@ export default function LogDay() {
   );
   const number = (value: number | undefined, onChange: (n: number | undefined) => void, unit: string, testID: string, placeholder: string) => (
     <View style={[styles.numberBox, { backgroundColor: p.surface }]}>
-      <TextInput testID={testID} keyboardType="decimal-pad" value={value === undefined ? '' : String(value)} placeholder={placeholder} placeholderTextColor={p.muted}
-        onChangeText={(s) => {
-          const n = parseFloat(s.replace(',', '.'));
-          onChange(Number.isFinite(n) ? n : undefined);
-        }} style={[type.title, { color: p.ink, flex: 1 }]} accessibilityLabel={placeholder} />
+      <NumberInput value={value} onChange={onChange} testID={testID} placeholder={placeholder} color={p.ink} placeholderColor={p.muted} />
       <T tone="muted">{unit}</T>
     </View>
   );

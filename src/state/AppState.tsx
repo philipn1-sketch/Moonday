@@ -111,9 +111,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   // reminders follow her log and settings: an early or late period moves them
   useEffect(() => {
-    const plan = planReminders(prediction, settings.reminders, Date.now(), settings.goal === 'pregnant');
-    notify.syncReminders(plan, settings.reminders).catch(() => {});
-  }, [prediction, settings.reminders, settings.goal]);
+    // a partner's phone shows her cycle but is never sent her reminders
+    const partner = settings.sync?.role === 'partner';
+    const plan = partner ? [] : planReminders(prediction, settings.reminders, Date.now(), settings.goal === 'pregnant');
+    notify.syncReminders(plan, partner ? { ...settings.reminders, pill: null, log: null } : settings.reminders).catch(() => {});
+  }, [prediction, settings.reminders, settings.goal, settings.sync?.role]);
 
   const plus = hasPlus(settings, Date.now());
 
@@ -123,13 +125,23 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [days, settings, todayKey, plus]);
 
   // period days logged in other apps come in when Moonday opens
+  const pulling = useRef(false);
   const pullHealth = useCallback(async () => {
     if (!healthOn.current || settings.sync?.role === 'partner') return;
-    const fresh = await health.readNewDays(daysRef.current, today());
-    if (fresh.length === 0) return;
-    for (const d of fresh) db.putDay(d);
-    daysRef.current = [...daysRef.current, ...fresh];
-    setDays(daysRef.current);
+    if (pulling.current) return;
+    pulling.current = true;
+    try {
+      const read = await health.readNewDays(daysRef.current, today());
+      // she may have logged one of these days herself while Health was being read: hers stays
+      const have = new Set(daysRef.current.map((d) => d.date));
+      const fresh = read.filter((d) => !have.has(d.date));
+      if (fresh.length === 0) return;
+      for (const d of fresh) db.putDay(d);
+      daysRef.current = [...daysRef.current, ...fresh];
+      setDays(daysRef.current);
+    } finally {
+      pulling.current = false;
+    }
   }, [settings.sync?.role]);
   useEffect(() => {
     pullHealth().catch(() => {});
@@ -140,32 +152,55 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const [syncState, setSyncState] = useState<App['sync']['state']>(settings.sync ? 'syncing' : 'off');
+  /** Takes a merged log, writing only the days that changed; when none did, nothing is touched or redrawn. */
   const replaceDays = useCallback((next: DayLog[]) => {
-    for (const d of next) db.putDay(d);
+    const have = new Map(daysRef.current.map((d) => [d.date, JSON.stringify(d)]));
+    const changed = next.filter((d) => have.get(d.date) !== JSON.stringify(d));
+    if (changed.length === 0 && next.length === daysRef.current.length) return;
+    for (const d of changed) db.putDay(d);
     daysRef.current = next;
     setDays(next);
   }, []);
 
+  /** Notes a finished sync, unless sharing was stopped or changed while it was on its way. */
+  const markSynced = useCallback((code: string) => {
+    setSettings((cur) => {
+      if (cur.sync?.code !== code) return cur;
+      const next = { ...cur, sync: { ...cur.sync, lastOk: Date.now() } };
+      db.putSettings(next);
+      return next;
+    });
+  }, []);
+
   /** Fetch, merge, and (on her own phone) send back. Safe to call often; a newer backup always wins day by day. */
+  const syncing = useRef(false);
   const syncNow = useCallback(async () => {
     const s = settingsRef.current;
-    if (!s.sync || !vaultAvailable) return;
+    if (!s.sync || !vaultAvailable || syncing.current) return;
+    const { code, role } = s.sync;
+    // she may stop sharing or delete the backup while a sync is on its way: then it must not bring either back
+    const stillOn = () => settingsRef.current.sync?.code === code;
+    syncing.current = true;
     setSyncState('syncing');
     try {
-      const remote = await fetchVault(s.sync.code);
+      const remote = await fetchVault(code);
+      if (!stillOn()) return;
       const merged = mergeDays(daysRef.current, remote?.days ?? []);
       replaceDays(merged);
-      if (s.sync.role === 'partner') {
+      if (role === 'partner') {
         if (remote) updateSettings({ ...remote.shared });
       } else {
-        await storeVault(s.sync.code, { version: 1, days: merged, shared: sharedOf(s), sharedAt: Date.now() });
+        await storeVault(code, { version: 1, days: merged, shared: sharedOf(settingsRef.current), sharedAt: Date.now() });
+        if (!stillOn()) return;
       }
-      updateSettings({ sync: { ...s.sync, lastOk: Date.now() } });
+      markSynced(code);
       setSyncState('ok');
     } catch {
-      setSyncState('offline');
+      if (stillOn()) setSyncState('offline');
+    } finally {
+      syncing.current = false;
     }
-  }, [replaceDays, updateSettings]);
+  }, [replaceDays, updateSettings, markSynced]);
 
   // on opening, on coming back, and a moment after she logs something
   useEffect(() => {
@@ -173,11 +208,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const sub = RNAppState.addEventListener('change', (st) => st === 'active' && syncNow());
     return () => sub.remove();
   }, [syncNow]);
+  // only what the backup holds starts a sync: the time of the last one is not part of it, or each would start the next
+  const syncCode = settings.sync?.code;
+  const syncRole = settings.sync?.role;
   useEffect(() => {
-    if (!settings.sync || settings.sync.role === 'partner') return;
+    if (!syncCode || syncRole === 'partner') return;
     const timer = setTimeout(syncNow, 2_000);
     return () => clearTimeout(timer);
-  }, [days, settings.name, settings.goal, settings.usualCycle, settings.usualPeriod, settings.pregnancyStart, syncNow, settings.sync]);
+  }, [days, settings.name, settings.goal, settings.usualCycle, settings.usualPeriod, settings.pregnancyStart, syncNow, syncCode, syncRole]);
 
   const startSharing = useCallback(async () => {
     const code = makeCode(newCodeBytes());
@@ -219,9 +257,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const deleteBackup = useCallback(async () => {
     const s = settingsRef.current;
     if (!s.sync) return false;
-    const gone = await deleteVault(s.sync.code);
+    // sharing goes off first, so a sync already on its way can't put the backup back after it is deleted
+    const { code } = s.sync;
     stopSharing();
-    return gone;
+    return deleteVault(code);
   }, [stopSharing]);
 
   // what this Apple ID owns, checked whenever Moonday opens: a cancelled subscription ends, a restore comes back
