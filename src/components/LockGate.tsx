@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Modal, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
 
 import { t } from '../i18n';
 import { unlock } from '../services/lock';
@@ -11,24 +12,31 @@ import { PrimaryButton, T } from './ui';
 
 /**
  * With the lock on, Moonday is covered whenever it opens or comes back from the background, until Face ID
- * or the phone's passcode says it is her. The cover also hides her data in the app switcher. It is a Modal so
- * that it sits above a day's log or the Plus sheet too, which iOS presents over the rest of the app.
+ * or the phone's passcode says it is her.
+ *
+ * Two things cover it. Leaving for the background locks it: coming back asks for Face ID, once. Merely
+ * losing focus (the app switcher, Control Center, the App Store's payment sheet, Face ID's own sheet) only
+ * veils it, so the app switcher never shows her log, and the veil lifts by itself when she is back.
+ *
+ * The cover is drawn over the whole window, above a day's log or the Plus sheet too.
  */
 export function LockGate({ children }: { children: ReactNode }) {
   const { settings } = useApp();
   const p = usePalette();
-  const [locked, setLocked] = useState(() => {
+  const [locked, setLockedState] = useState(() => {
     publishLocked(settings.lock);
     return settings.lock;
   });
-  const asking = useRef(false);
+  const [veiled, setVeiled] = useState(false);
   const lockedRef = useRef(locked);
-  lockedRef.current = locked;
-  const covered = locked && settings.lock;
+  const asking = useRef(false);
+  // Face ID is offered once each time she comes back; after a cancel it waits for the Unlock button
+  const offered = useRef(false);
 
-  useEffect(() => {
-    publishLocked(covered);
-  }, [covered]);
+  const setLocked = (next: boolean) => {
+    lockedRef.current = next;
+    setLockedState(next);
+  };
 
   const ask = async () => {
     if (asking.current) return;
@@ -40,41 +48,62 @@ export function LockGate({ children }: { children: ReactNode }) {
     }
   };
 
+  const isLocked = locked && settings.lock;
+  useEffect(() => {
+    publishLocked(isLocked);
+  }, [isLocked]);
+
   useEffect(() => {
     if (!settings.lock) {
       setLocked(false);
+      setVeiled(false);
       return;
     }
     const sub = AppState.addEventListener('change', (s) => {
-      // covered as soon as she leaves, so the app switcher never shows her log
-      if (s === 'background' || s === 'inactive') setLocked(true);
-      // asking waits until she is looking at Moonday: a prompt fired while leaving would fail unseen
-      if (s === 'active' && lockedRef.current) ask().catch(() => {});
+      if (s === 'background') {
+        offered.current = false;
+        setLocked(true);
+        setVeiled(true);
+      } else if (s === 'inactive') {
+        setVeiled(true);
+      } else if (s === 'active') {
+        setVeiled(false);
+        if (lockedRef.current && !offered.current) {
+          offered.current = true;
+          ask().catch(() => {});
+        }
+      }
     });
     return () => sub.remove();
   }, [settings.lock]);
 
   useEffect(() => {
-    if (locked && settings.lock && AppState.currentState === 'active') ask().catch(() => {});
+    if (lockedRef.current && settings.lock && AppState.currentState === 'active') {
+      offered.current = true;
+      ask().catch(() => {});
+    }
     // only when Moonday first opens: later prompts come from returning to the app
   }, []);
+
+  const cover = (isLocked || (veiled && settings.lock)) && (
+    <View style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: p.bg }]} accessibilityViewIsModal>
+      <View style={[styles.moon, { backgroundColor: p.period }]}><View style={[styles.bite, { backgroundColor: p.bg }]} /></View>
+      {isLocked && <T style={type.title}>{t('Moonday is locked')}</T>}
+      {isLocked && <View style={{ alignSelf: 'stretch' }}><PrimaryButton label={t('Unlock')} onPress={() => ask().catch(() => {})} testID="unlock" /></View>}
+    </View>
+  );
 
   return (
     <View style={{ flex: 1 }}>
       {children}
-      <Modal visible={covered} animationType="none" presentationStyle="fullScreen" onRequestClose={() => {}}>
-        <View style={[styles.cover, { backgroundColor: p.bg }]} accessibilityViewIsModal>
-          <View style={[styles.moon, { backgroundColor: p.period }]}><View style={[styles.bite, { backgroundColor: p.bg }]} /></View>
-          <T style={type.title}>{t('Moonday is locked')}</T>
-          <View style={{ alignSelf: 'stretch' }}><PrimaryButton label={t('Unlock')} onPress={() => ask().catch(() => {})} testID="unlock" /></View>
-        </View>
-      </Modal>
+      {/* on the iPhone the cover belongs to the window itself, so nothing iOS presents can sit above it */}
+      {cover && (Platform.OS === 'ios' ? <FullWindowOverlay>{cover}</FullWindowOverlay> : cover)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  cover: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xl, padding: space.xxl },
+  cover: { alignItems: 'center', justifyContent: 'center', gap: space.xl, padding: space.xxl },
   moon: { width: 72, height: 72, borderRadius: 36, overflow: 'hidden' },
   bite: { position: 'absolute', width: 72, height: 72, borderRadius: 36, left: 22, top: -12 },
 });

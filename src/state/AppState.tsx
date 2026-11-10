@@ -155,8 +155,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [syncState, setSyncState] = useState<App['sync']['state']>(settings.sync ? 'syncing' : 'off');
   /** Takes a merged log, writing only the days that changed; when none did, nothing is touched or redrawn. */
   const replaceDays = useCallback((next: DayLog[]) => {
-    const have = new Map(daysRef.current.map((d) => [d.date, JSON.stringify(d)]));
-    const changed = next.filter((d) => have.get(d.date) !== JSON.stringify(d));
+    // what a day holds, apart from when it was last touched: two phones can disagree on the time alone
+    const body = (d: DayLog) => JSON.stringify({ ...d, updatedAt: undefined });
+    const have = new Map(daysRef.current.map((d) => [d.date, body(d)]));
+    const changed = next.filter((d) => have.get(d.date) !== body(d));
     if (changed.length === 0 && next.length === daysRef.current.length) return;
     for (const d of changed) db.putDay(d);
     daysRef.current = next;
@@ -175,12 +177,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   /** Fetch, merge, and (on her own phone) send back. Safe to call often; a newer backup always wins day by day. */
   const syncing = useRef(false);
+  const again = useRef(false);
+  const deleting = useRef(false);
   const syncNow = useCallback(async () => {
     const s = settingsRef.current;
-    if (!s.sync || !vaultAvailable || syncing.current) return;
+    if (!s.sync || !vaultAvailable || deleting.current) return;
+    if (syncing.current) {
+      // something changed while a sync was on its way: it runs once more when that one is done
+      again.current = true;
+      return;
+    }
     const { code, role } = s.sync;
     // she may stop sharing or delete the backup while a sync is on its way: then it must not bring either back
-    const stillOn = () => settingsRef.current.sync?.code === code;
+    const stillOn = () => settingsRef.current.sync?.code === code && !deleting.current;
     syncing.current = true;
     setSyncState('syncing');
     try {
@@ -191,7 +200,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       if (role === 'partner') {
         if (remote) updateSettings({ ...remote.shared });
       } else {
-        await storeVault(code, { version: 1, days: merged, shared: sharedOf(settingsRef.current), sharedAt: Date.now() });
+        // later than the copy just read, whatever this phone's clock says, so a phone running fast can't shut the others out
+        const sharedAt = Math.max(Date.now(), (remote?.sharedAt ?? 0) + 1);
+        await storeVault(code, { version: 1, days: mergeDays(daysRef.current, merged), shared: sharedOf(settingsRef.current), sharedAt });
         if (!stillOn()) return;
       }
       markSynced(code);
@@ -200,8 +211,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       if (stillOn()) setSyncState('offline');
     } finally {
       syncing.current = false;
+      if (again.current) {
+        again.current = false;
+        setTimeout(() => syncRef.current(), 0);
+      }
     }
   }, [replaceDays, updateSettings, markSynced]);
+  const syncRef = useRef(syncNow);
+  syncRef.current = syncNow;
 
   // on opening, on coming back, and a moment after she logs something
   useEffect(() => {
@@ -258,10 +275,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const deleteBackup = useCallback(async () => {
     const s = settingsRef.current;
     if (!s.sync) return false;
-    // sharing goes off first, so a sync already on its way can't put the backup back after it is deleted
-    const { code } = s.sync;
-    stopSharing();
-    return deleteVault(code);
+    // no sync may run or finish while the backup is being deleted, or it would put it straight back.
+    // Sharing only goes off once the backup is really gone: if it can't be reached she can try again.
+    deleting.current = true;
+    try {
+      const gone = await deleteVault(s.sync.code);
+      stopSharing();
+      return gone;
+    } finally {
+      deleting.current = false;
+    }
   }, [stopSharing]);
 
   // what this Apple ID owns, checked whenever Moonday opens: a cancelled subscription ends, a restore comes back

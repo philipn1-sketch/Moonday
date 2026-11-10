@@ -129,8 +129,10 @@ export function predict(logs: DayLog[], s: Pick<Settings, 'usualCycle' | 'usualP
     return { stats, lastPeriod: null, cycleDay: null, phase: null, inPeriod: false, nextPeriod: null, daysUntilPeriod: null, daysLate: 0, ovulation: null, fertile: null };
   }
   const cycleDay = diff(last.start, day) + 1;
-  // still bleeding, or the day after a bleeding day within her usual length: she may just not have logged today yet
-  const inPeriod = diff(day, last.end) >= 0 || (diff(last.end, day) === 1 && cycleDay <= stats.avgPeriod);
+  // still bleeding, or the day after a bleeding day within her usual length, when she has logged nothing yet
+  // today. Once today has an entry of any kind, that entry is the answer.
+  const untouched = !known.some((l) => l.date === day);
+  const inPeriod = diff(day, last.end) >= 0 || (untouched && diff(last.end, day) === 1 && cycleDay <= stats.avgPeriod);
   const nextStart = addDays(last.start, stats.avgCycle);
   const daysUntil = diff(day, nextStart);
   const daysLate = daysUntil < 0 && !inPeriod ? -daysUntil : 0;
