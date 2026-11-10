@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.23",
+    "@noble/hashes": "^1.8.0",
     "expo": "~58.0.23",
     "expo-constants": "~58.0.13",
     "expo-crypto": "~58.0.7",

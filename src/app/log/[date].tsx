@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
@@ -48,7 +48,7 @@ function NumberInput({ value, onChange, testID, placeholder, color, placeholderC
 export default function LogDay() {
   const { date } = useLocalSearchParams<{ date: string }>();
   const day = date ?? today();
-  const { dayLog, saveDay, showSnack, settings } = useApp();
+  const { dayLog, saveDay, showSnack, settings, viewOnly } = useApp();
   const imperial = settings.units === 'imperial';
   const p = usePalette();
   const [draft, setDraft] = useState<DayLog>(() => dayLog(day));
@@ -87,6 +87,8 @@ export default function LogDay() {
     </View>
   );
 
+  // a partner's phone views her cycle; it never opens or writes a day, however this screen was reached
+  if (viewOnly) return <Redirect href="/" />;
   return (
     <Screen>
       <TopBar left={<PillButton label={t('Cancel')} onPress={() => router.back()} testID="cancel" />}

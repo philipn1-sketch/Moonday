@@ -13,8 +13,8 @@ import { shareGlance } from '../services/glance';
 import * as health from '../services/health';
 import { hasPlus } from '../core/plus';
 import { owned } from '../services/purchases';
-import { makeCode, mergeDays, sharedOf, type Vault } from '../core/sync';
-import { deleteVault, fetchVault, newCodeBytes, storeVault, vaultAvailable } from '../services/vault';
+import { cleanCode, isEmptyDay, makeCode, mergeDays, partnerDays, sharedOf } from '../core/sync';
+import { deleteVault, fetchVault, forgetKeys, newCodeBytes, storeVault, vaultAvailable } from '../services/vault';
 
 export interface SnackAction {
   label: string;
@@ -42,7 +42,9 @@ interface App {
   sync: { state: 'off' | 'syncing' | 'ok' | 'offline'; lastOk?: number };
   startSharing: () => Promise<string>;
   /** Joins with a code from her phone: as her partner (view only) or as her own new phone (restore). */
-  joinFamily: (code: string, role: 'owner' | 'partner') => Promise<'joined' | 'notFound' | 'offline'>;
+  joinFamily: (code: string, role: 'owner' | 'partner') => Promise<'joined' | 'notFound' | 'offline' | 'hasLog'>;
+  /** A new code for her partner's copy; the old one stops working. */
+  changePartnerCode: () => Promise<string>;
   stopSharing: () => void;
   deleteBackup: () => Promise<boolean>;
   /** Turns Apple Health on: asks permission, sends her period days, and brings in ones logged elsewhere. */
@@ -175,10 +177,34 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  /** Fetch, merge, and (on her own phone) send back. Safe to call often; a newer backup always wins day by day. */
+  /** Ends sharing on this phone. A partner's phone forgets her cycle with it: it was only ever lent. */
+  const endSharing = useCallback(() => {
+    const sy = settingsRef.current.sync;
+    if (!sy) return;
+    forgetKeys(sy.code, sy.role === 'partner' ? 'partner' : 'backup');
+    if (sy.partnerCode) forgetKeys(sy.partnerCode, 'partner');
+    if (sy.role === 'partner') {
+      db.clearDays();
+      daysRef.current = [];
+      setDays([]);
+      updateSettings({ sync: undefined, name: '', goal: 'track', pregnancyStart: undefined, onboarded: false });
+    } else {
+      updateSettings({ sync: undefined });
+    }
+    setSyncState('off');
+  }, [updateSettings]);
+
+  /**
+   * On her phones: fetch her backup, merge, and send back both it and her partner's copy. On a partner's phone:
+   * fetch their copy and show exactly that. Safe to call often.
+   */
   const syncing = useRef(false);
   const again = useRef(false);
   const deleting = useRef(false);
+  /** Waits for a sync that is already on its way to finish. */
+  const quiet = async () => {
+    for (let i = 0; i < 200 && syncing.current; i++) await new Promise((r) => setTimeout(r, 100));
+  };
   const syncNow = useCallback(async () => {
     const s = settingsRef.current;
     if (!s.sync || !vaultAvailable || deleting.current) return;
@@ -187,22 +213,51 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       again.current = true;
       return;
     }
-    const { code, role } = s.sync;
+    const { code, role, partnerCode } = s.sync;
     // she may stop sharing or delete the backup while a sync is on its way: then it must not bring either back
     const stillOn = () => settingsRef.current.sync?.code === code && !deleting.current;
     syncing.current = true;
     setSyncState('syncing');
     try {
-      const remote = await fetchVault(code);
+      const remote = await fetchVault(code, role === 'partner' ? 'partner' : 'backup');
       if (!stillOn()) return;
-      const merged = mergeDays(daysRef.current, remote?.days ?? []);
-      replaceDays(merged);
+      if (!remote && (role === 'partner' || s.sync.lastOk)) {
+        // it was there and now it isn't: she deleted it, or changed the partner code. Sharing is over here too,
+        // and this phone must not put back what she removed.
+        endSharing();
+        return;
+      }
       if (role === 'partner') {
-        if (remote) updateSettings({ ...remote.shared });
+        // her partner's phone holds what her copy holds, no more and no less
+        if (remote) {
+          const keep = new Set(remote.days.map((d) => d.date));
+          if (daysRef.current.some((d) => !keep.has(d.date))) {
+            db.clearDays();
+            daysRef.current = [];
+            setDays([]);
+          }
+          replaceDays(remote.days);
+          updateSettings({ ...remote.shared });
+        }
       } else {
-        // later than the copy just read, whatever this phone's clock says, so a phone running fast can't shut the others out
-        const sharedAt = Math.max(Date.now(), (remote?.sharedAt ?? 0) + 1);
-        await storeVault(code, { version: 1, days: mergeDays(daysRef.current, merged), shared: sharedOf(settingsRef.current), sharedAt });
+        const merged = mergeDays(daysRef.current, remote?.days ?? []);
+        replaceDays(merged);
+        // another phone of hers may have changed the partner code: the backup says which one is current
+        const current = remote?.partnerCode ?? partnerCode;
+        if (current !== partnerCode) {
+          setSettings((cur) => {
+            if (cur.sync?.code !== code) return cur;
+            const next = { ...cur, sync: { ...cur.sync, partnerCode: current } };
+            db.putSettings(next);
+            return next;
+          });
+          if (partnerCode) forgetKeys(partnerCode, 'partner');
+        }
+        const now = settingsRef.current;
+        const all = mergeDays(daysRef.current, merged);
+        await storeVault(code, { version: 2, days: all, shared: sharedOf(now), partnerCode: current, sharedAt: 0 });
+        if (!stillOn()) return;
+        if (current) await storeVault(code, { version: 2, days: partnerDays(all), shared: sharedOf(now), sharedAt: 0 }, current);
         if (!stillOn()) return;
       }
       markSynced(code);
@@ -216,7 +271,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setTimeout(() => syncRef.current(), 0);
       }
     }
-  }, [replaceDays, updateSettings, markSynced]);
+  }, [replaceDays, updateSettings, markSynced, endSharing]);
   const syncRef = useRef(syncNow);
   syncRef.current = syncNow;
 
@@ -235,22 +290,56 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [days, settings.name, settings.goal, settings.usualCycle, settings.usualPeriod, settings.pregnancyStart, syncNow, syncCode, syncRole]);
 
+  /** Makes her two codes and sends the first copies. Gives back the one to send to her partner. */
   const startSharing = useCallback(async () => {
     const code = makeCode(newCodeBytes());
+    const partnerCode = makeCode(newCodeBytes());
     const s = settingsRef.current;
-    const v: Vault = { version: 1, days: daysRef.current, shared: sharedOf(s), sharedAt: Date.now() };
-    await storeVault(code, v);
-    updateSettings({ sync: { code, role: 'owner', lastOk: Date.now() } });
+    await storeVault(code, { version: 2, days: daysRef.current, shared: sharedOf(s), partnerCode, sharedAt: 0 });
+    await storeVault(code, { version: 2, days: partnerDays(daysRef.current), shared: sharedOf(s), sharedAt: 0 }, partnerCode);
+    updateSettings({ sync: { code, partnerCode, role: 'owner', lastOk: Date.now() } });
     setSyncState('ok');
-    return code;
+    return partnerCode;
   }, [updateSettings]);
 
-  const joinFamily = useCallback(async (code: string, role: 'owner' | 'partner') => {
+  /**
+   * Gives her partner's copy a new code and removes the old one, so whoever had the old code sees nothing more.
+   * Gives back the new code to send.
+   */
+  const changePartnerCode = useCallback(async () => {
+    const sy = settingsRef.current.sync;
+    if (!sy || sy.role !== 'owner') throw new Error('not sharing');
+    // no sync may run meanwhile: one still holding the old code would put the old copy back after it is removed
+    deleting.current = true;
     try {
-      const remote = await fetchVault(code);
+      await quiet();
+      const next = makeCode(newCodeBytes());
+      const now = settingsRef.current;
+      await storeVault(sy.code, { version: 2, days: partnerDays(daysRef.current), shared: sharedOf(now), sharedAt: 0 }, next);
+      // her backup names the new code before the old copy goes, so another phone of hers follows it too
+      await storeVault(sy.code, { version: 2, days: daysRef.current, shared: sharedOf(now), partnerCode: next, sharedAt: 0 });
+      updateSettings({ sync: { ...sy, partnerCode: next, lastOk: Date.now() } });
+      if (sy.partnerCode) {
+        await deleteVault(sy.code, sy.partnerCode);
+        forgetKeys(sy.partnerCode, 'partner');
+      }
+      return next;
+    } finally {
+      deleting.current = false;
+    }
+  }, [updateSettings]);
+
+  /**
+   * Joins with a code: her partner's phone with the partner code (view only), or her own new phone with her
+   * backup code (everything comes back). A phone with a log of its own can't become a partner's view of hers.
+   */
+  const joinFamily = useCallback(async (code: string, role: 'owner' | 'partner') => {
+    if (role === 'partner' && daysRef.current.some((d) => !isEmptyDay(d))) return 'hasLog' as const;
+    try {
+      const remote = await fetchVault(code, role === 'partner' ? 'partner' : 'backup');
       if (!remote) return 'notFound' as const;
-      replaceDays(mergeDays(daysRef.current, remote.days));
-      updateSettings({ ...remote.shared, onboarded: true, sync: { code, role, lastOk: Date.now() } });
+      replaceDays(role === 'partner' ? remote.days : mergeDays(daysRef.current, remote.days));
+      updateSettings({ ...remote.shared, onboarded: true, sync: { code: cleanCode(code), role, lastOk: Date.now(), ...(role === 'owner' && remote.partnerCode ? { partnerCode: remote.partnerCode } : {}) } });
       setSyncState('ok');
       return 'joined' as const;
     } catch {
@@ -267,25 +356,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return true;
   }, [updateSettings, pullHealth]);
 
-  const stopSharing = useCallback(() => {
-    updateSettings({ sync: undefined });
-    setSyncState('off');
-  }, [updateSettings]);
+  const stopSharing = endSharing;
 
+  /** Deletes her backup and her partner's copy, for every phone. Sharing only goes off once both are really gone. */
   const deleteBackup = useCallback(async () => {
-    const s = settingsRef.current;
-    if (!s.sync) return false;
-    // no sync may run or finish while the backup is being deleted, or it would put it straight back.
-    // Sharing only goes off once the backup is really gone: if it can't be reached she can try again.
+    const sy = settingsRef.current.sync;
+    if (!sy || sy.role !== 'owner') return false;
+    // no sync may run or finish meanwhile, or it would put them straight back
     deleting.current = true;
     try {
-      const gone = await deleteVault(s.sync.code);
-      stopSharing();
+      await quiet();
+      const partnerGone = sy.partnerCode ? await deleteVault(sy.code, sy.partnerCode) : true;
+      const gone = (await deleteVault(sy.code)) && partnerGone;
+      if (gone) endSharing();
       return gone;
     } finally {
       deleting.current = false;
     }
-  }, [stopSharing]);
+  }, [endSharing]);
 
   // what this Apple ID owns, checked whenever Moonday opens: a cancelled subscription ends, a restore comes back
   useEffect(() => {
@@ -315,10 +403,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const value = useMemo<App>(
     () => ({
       settings, updateSettings, days, dayLog, saveDay, todayKey, prediction, plus, snack, showSnack, hideSnack,
-      sync: { state: syncState, lastOk: settings.sync?.lastOk }, startSharing, joinFamily, stopSharing, deleteBackup, connectHealth,
+      sync: { state: syncState, lastOk: settings.sync?.lastOk }, startSharing, joinFamily, changePartnerCode, stopSharing, deleteBackup, connectHealth,
       viewOnly: settings.sync?.role === 'partner',
     }),
-    [settings, updateSettings, days, dayLog, saveDay, todayKey, prediction, plus, snack, showSnack, hideSnack, syncState, startSharing, joinFamily, stopSharing, deleteBackup, connectHealth],
+    [settings, updateSettings, days, dayLog, saveDay, todayKey, prediction, plus, snack, showSnack, hideSnack, syncState, startSharing, joinFamily, changePartnerCode, stopSharing, deleteBackup, connectHealth],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

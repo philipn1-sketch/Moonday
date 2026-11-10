@@ -17,5 +17,6 @@ const write = (key: string, value: unknown) => {
 
 export const loadDays = (): DayLog[] => read<DayLog[]>('moonday.days', []);
 export const putDay = (d: DayLog): void => write('moonday.days', [...loadDays().filter((x) => x.date !== d.date), d]);
+export const clearDays = (): void => write('moonday.days', []);
 export const loadSettings = (): Partial<Settings> => read('moonday.settings', {});
 export const putSettings = (s: Settings): void => write('moonday.settings', s);
