@@ -144,11 +144,16 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     WCSession.default.activate()
   }
 
-  func send(_ json: String) {
-    guard WCSession.isSupported(), json != lastSent else { return }
+  /// `again` offers it even when it is what was sent last: the Watch may not have been there to take it.
+  func send(_ json: String, again: Bool = false) {
+    guard WCSession.isSupported() else { return }
     let session = WCSession.default
     guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
-    lastSent = json
+    lock.lock()
+    let same = !again && json == lastSent
+    if !same { lastSent = json }
+    lock.unlock()
+    if same { return }
     try? session.updateApplicationContext(["glance": json])
   }
 
@@ -172,16 +177,14 @@ final class WatchBridge: NSObject, WCSessionDelegate {
 
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
     if let json = UserDefaults(suiteName: moondayGroup)?.string(forKey: glanceKey) {
-      lastSent = ""
-      send(json)
+      send(json, again: true)
     }
   }
 
   /// The Watch app was installed, or the Watch paired, after the summary was last offered: offer it again.
   func sessionWatchStateDidChange(_ session: WCSession) {
     if let json = UserDefaults(suiteName: moondayGroup)?.string(forKey: glanceKey) {
-      lastSent = ""
-      send(json)
+      send(json, again: true)
     }
   }
 

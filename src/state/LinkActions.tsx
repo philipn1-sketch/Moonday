@@ -5,36 +5,53 @@ import * as native from '../../modules/moonday-native';
 import { today } from '../core/days';
 import { t } from '../i18n';
 import { useApp } from './AppState';
-import { whenUnlocked } from './lockState';
+import { isLocked, whenUnlocked } from './lockState';
 
-/** Acts on moonday://action?do=period from Siri, and on Log period tapped on the Watch. */
+/**
+ * Acts on Log period asked of Siri or tapped on the Watch. Both leave a note with the time it was asked;
+ * the notes are collected here when Moonday opens, comes back, or is told by a link that one is waiting.
+ * With the lock on, nothing is collected or written until she has unlocked Moonday.
+ */
 export function LinkActions() {
-  const { saveDay, todayKey, dayLog, showSnack, viewOnly } = useApp();
-  const ref = useRef({ saveDay, todayKey, dayLog, showSnack, viewOnly });
-  ref.current = { saveDay, todayKey, dayLog, showSnack, viewOnly };
+  const { saveDay, dayLog, showSnack, viewOnly } = useApp();
+  const ref = useRef({ saveDay, dayLog, showSnack, viewOnly });
+  ref.current = { saveDay, dayLog, showSnack, viewOnly };
 
   useEffect(() => {
-    // with the lock on, nothing is written until she has unlocked Moonday; and she can always take it back
-    const logPeriod = () => whenUnlocked(() => {
+    // the day it was asked for, not the day Moonday happens to be opened next
+    const logPeriod = (at?: number) => {
       const r = ref.current;
-      // the day it is now, not the day Moonday was last looked at: the Watch can wake a long suspended app
-      const day = today();
+      const day = today(typeof at === 'number' && at > 0 && at <= Date.now() ? at : Date.now());
       if (r.viewOnly || r.dayLog(day).flow) return;
       r.saveDay(day, { flow: 'medium' });
       r.showSnack(t('Logged today as a period day.'), [{ label: t('Undo'), onPress: () => ref.current.saveDay(day, { flow: undefined }) }]);
-    });
-    const act = (url: string | null | undefined) => {
-      if (url && /action\?(?:.*&)?do=period\b/.test(url)) logPeriod();
     };
-    Linking.getInitialURL().then(act).catch(() => {});
-    const sub = Linking.addEventListener('url', (e) => act(e.url));
-    // what the Watch or Siri asked for while Moonday was closed, picked up now and each time it comes back
-    const pending = () => native.takePendingActions().forEach((a) => a.action === 'period' && logPeriod());
-    pending();
-    const active = AppState.addEventListener('change', (s) => s === 'active' && pending());
-    const watch = native.onWatchAction((a) => a.action === 'period' && logPeriod());
+    const act = (a: native.WatchAction) => a.action === 'period' && logPeriod(a.at);
+
+    let waiting = false;
+    const collect = () => {
+      if (isLocked()) {
+        // left where they are, safe if the app is closed meanwhile, and collected the moment she unlocks
+        if (!waiting) {
+          waiting = true;
+          whenUnlocked(() => {
+            waiting = false;
+            collect();
+          });
+        }
+        return;
+      }
+      native.takePendingActions().forEach(act);
+    };
+
+    collect();
+    Linking.getInitialURL().then(collect).catch(() => {});
+    const link = Linking.addEventListener('url', collect);
+    const active = AppState.addEventListener('change', (s) => s === 'active' && collect());
+    // a tap on the Watch while Moonday is running arrives straight away
+    const watch = native.onWatchAction((a) => whenUnlocked(() => act(a)));
     return () => {
-      sub.remove();
+      link.remove();
       active.remove();
       watch.remove();
     };

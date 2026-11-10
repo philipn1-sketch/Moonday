@@ -29,6 +29,11 @@ describe('what the first round of critics found', () => {
     expect(predict(bleed(['2026-09-01']), USUAL, '2026-09-06').inPeriod).toBe(false);
   });
 
+  it('takes her word for it once she has said today is not a period day', () => {
+    const logs: DayLog[] = [{ date: '2026-09-01', flow: 'medium' }, { date: '2026-09-02', updatedAt: 2 }];
+    expect(predict(logs, USUAL, '2026-09-02').inPeriod).toBe(false);
+  });
+
   it('does not call spotting near ovulation a period day', () => {
     const logs: DayLog[] = [...bleed(['2026-09-01']), { date: '2026-09-12', flow: 'spotting' }];
     const p = predict(logs, USUAL, '2026-09-12');
