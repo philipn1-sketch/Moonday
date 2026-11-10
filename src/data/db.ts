@@ -28,3 +28,8 @@ export function loadSettings(): Partial<Settings> {
 export function putSettings(s: Settings): void {
   db.runSync("INSERT OR REPLACE INTO settings (key, value) VALUES ('settings', ?)", JSON.stringify(s));
 }
+
+/** Removes every logged day: a partner's phone forgets her cycle when sharing ends. */
+export function clearDays(): void {
+  db.runSync('DELETE FROM days');
+}

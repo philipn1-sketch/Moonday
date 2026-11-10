@@ -54,7 +54,10 @@ export interface Settings {
 }
 
 export interface SyncState {
+  /** On her phones, her backup code. On her partner's phone, the partner code she sent. */
   code: string;
+  /** On her phones: the code her partner's copy is under. */
+  partnerCode?: string;
   /** Her own phone logs; a partner's phone only views. */
   role: 'owner' | 'partner';
   lastOk?: number;
