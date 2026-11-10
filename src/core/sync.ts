@@ -17,6 +17,27 @@ export const sharedOf = (s: Settings): SharedSettings => ({
   name: s.name, goal: s.goal, usualCycle: s.usualCycle, usualPeriod: s.usualPeriod, pregnancyStart: s.pregnancyStart,
 });
 
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * A backup as it comes off the wire is only trusted as far as its shape: anything that is not a day is dropped,
+ * and no edit may claim to come from the future, where it would beat every real edit for good.
+ */
+export function cleanVault(raw: unknown, now = Date.now()): Vault {
+  const v = (raw && typeof raw === 'object' ? raw : {}) as Partial<Vault>;
+  const days = (Array.isArray(v.days) ? v.days : [])
+    .filter((d): d is DayLog => !!d && typeof d === 'object' && typeof d.date === 'string' && DAY_KEY.test(d.date))
+    .map((d) => ({ ...d, updatedAt: Math.min(typeof d.updatedAt === 'number' && isFinite(d.updatedAt) ? d.updatedAt : 0, now) }));
+  const sh = (v.shared && typeof v.shared === 'object' ? v.shared : {}) as Partial<SharedSettings>;
+  const shared = {} as SharedSettings;
+  if (typeof sh.name === 'string') shared.name = sh.name.slice(0, 80);
+  if (sh.goal === 'track' || sh.goal === 'conceive' || sh.goal === 'pregnant') shared.goal = sh.goal;
+  if (typeof sh.usualCycle === 'number' && sh.usualCycle >= 15 && sh.usualCycle <= 90) shared.usualCycle = Math.round(sh.usualCycle);
+  if (typeof sh.usualPeriod === 'number' && sh.usualPeriod >= 1 && sh.usualPeriod <= 15) shared.usualPeriod = Math.round(sh.usualPeriod);
+  if (typeof sh.pregnancyStart === 'string' && DAY_KEY.test(sh.pregnancyStart)) shared.pregnancyStart = sh.pregnancyStart;
+  return { version: 1, days, shared, sharedAt: typeof v.sharedAt === 'number' ? v.sharedAt : 0 };
+}
+
 /** Day by day, the newer edit wins; a day only one phone has is kept. */
 export function mergeDays(a: DayLog[], b: DayLog[]): DayLog[] {
   const out = new Map<string, DayLog>();

@@ -67,10 +67,13 @@ export interface CycleStats {
 }
 
 /** Her averages, learned from her own cycles. With fewer than three, what she told us at the start fills in. */
-export function statsFrom(periods: Period[], s: Pick<Settings, 'usualCycle' | 'usualPeriod'>): CycleStats {
+export function statsFrom(periods: Period[], s: Pick<Settings, 'usualCycle' | 'usualPeriod'>, day?: DayKey): CycleStats {
   const all = periods.slice(1).map((p, i) => diff(periods[i].start, p.start));
   const cycles = all.filter((c) => c >= PLAUSIBLE_CYCLE[0] && c <= PLAUSIBLE_CYCLE[1]).slice(-RECENT);
-  const lengths = periods.map((p) => p.length).filter((n) => n <= 12).slice(-RECENT);
+  // a period she may still be in is not a finished one: counting its first days would shorten her average
+  const lastP = periods.at(-1);
+  const open = !!day && !!lastP && diff(lastP.end, day) <= GAP_WITHIN_PERIOD;
+  const lengths = (open ? periods.slice(0, -1) : periods).map((p) => p.length).filter((n) => n <= 12).slice(-RECENT);
   const fill = (xs: number[], usual: number) => (xs.length >= 3 ? xs : [...xs, ...Array(3 - xs.length).fill(usual)]);
   const spread = Math.max(1, Math.round(sd(cycles)));
   const confidence: Confidence = cycles.length < 2 ? 'low' : cycles.length >= 3 && spread <= 2 ? 'high' : spread <= 5 ? 'medium' : 'low';
@@ -117,16 +120,17 @@ const within = (d: DayKey, w: Window | null) => !!w && diff(w.start, d) >= 0 && 
 
 /** Where she is today and what comes next. Nothing is predicted until she has logged one period. */
 export function predict(logs: DayLog[], s: Pick<Settings, 'usualCycle' | 'usualPeriod'>, day: DayKey): Prediction {
-  const periods = periodsFrom(logs);
-  const stats = statsFrom(periods, s);
-  const last = periods.filter((p) => diff(p.start, day) >= 0).at(-1) ?? null;
+  // only what was logged up to this day: a slip of the finger on a future date must not move today's prediction
+  const known = logs.filter((l) => diff(l.date, day) >= 0);
+  const periods = periodsFrom(known);
+  const stats = statsFrom(periods, s, day);
+  const last = periods.at(-1) ?? null;
   if (!last) {
     return { stats, lastPeriod: null, cycleDay: null, phase: null, inPeriod: false, nextPeriod: null, daysUntilPeriod: null, daysLate: 0, ovulation: null, fertile: null };
   }
   const cycleDay = diff(last.start, day) + 1;
-  // still bleeding, or within her usual length of a period whose end she may not have logged yet
-  const loggedToday = logs.some((l) => l.date === day && l.flow);
-  const inPeriod = diff(day, last.end) >= 0 || (loggedToday && cycleDay <= 12);
+  // still bleeding, or the day after a bleeding day within her usual length: she may just not have logged today yet
+  const inPeriod = diff(day, last.end) >= 0 || (diff(last.end, day) === 1 && cycleDay <= stats.avgPeriod);
   const nextStart = addDays(last.start, stats.avgCycle);
   const daysUntil = diff(day, nextStart);
   const daysLate = daysUntil < 0 && !inPeriod ? -daysUntil : 0;
@@ -150,6 +154,26 @@ export function predict(logs: DayLog[], s: Pick<Settings, 'usualCycle' | 'usualP
     ovulation,
     fertile,
   };
+}
+
+/**
+ * The phase a past day was in, as it turned out: once the next period is known, ovulation is counted back from
+ * it. A day in the cycle still running is read from the prediction, and a late day counts as luteal.
+ */
+export function phaseOn(logs: DayLog[], s: Pick<Settings, 'usualCycle' | 'usualPeriod'>, day: DayKey, periods = periodsFrom(logs)): Phase | null {
+  const i = periods.findLastIndex((p) => diff(p.start, day) >= 0);
+  if (i < 0) return null;
+  const cur = periods[i];
+  const next = periods[i + 1];
+  if (!next) {
+    const ph = predict(logs, s, day).phase;
+    return ph === 'late' ? 'luteal' : ph;
+  }
+  if (diff(day, cur.end) >= 0) return 'period';
+  const { ovulation, fertile } = fertileFor(cur.start, diff(cur.start, next.start));
+  if (day === ovulation) return 'ovulation';
+  if (within(day, fertile)) return 'fertile';
+  return diff(day, fertile.start) > 0 ? 'follicular' : 'luteal';
 }
 
 export interface FutureCycle {

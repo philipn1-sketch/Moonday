@@ -8,6 +8,7 @@ import { Choice, PillButton, PrimaryButton, Screen, T, TopBar } from '../compone
 import { addDays, diff } from '../core/days';
 import type { DayKey, Goal } from '../core/types';
 import { t, tn } from '../i18n';
+import * as notify from '../services/notify';
 import { useApp } from '../state/AppState';
 import { usePalette } from '../state/theme';
 import { line, radius, space, TAP, type } from '../theme';
@@ -35,6 +36,10 @@ export default function Welcome() {
     // her last period, as far as it has gone, so predictions start straight away
     if (start && !pregnant) {
       for (let i = 0; i < period && diff(addDays(start, i), todayKey) >= 0; i++) saveDay(addDays(start, i), { flow: i < 2 ? 'medium' : 'light' });
+    }
+    // reminders are on from the start, so this is the moment to ask; without a yes none could ever be sent
+    if (!pregnant && settings.reminders.period) {
+      notify.askPermission().then(() => updateSettings({ reminders: { ...settings.reminders } })).catch(() => {});
     }
     router.replace('/');
   };

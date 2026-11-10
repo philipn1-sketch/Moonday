@@ -1,7 +1,7 @@
 import { CryptoDigestAlgorithm, digestStringAsync, getRandomBytes } from 'expo-crypto';
 import nacl from 'tweetnacl';
 
-import { cleanCode, type Vault } from '../core/sync';
+import { cleanCode, cleanVault, type Vault } from '../core/sync';
 
 /**
  * End to end encryption for the backup. The family code makes two different hashes: one is the address the
@@ -66,15 +66,16 @@ export async function fetchVault(code: string): Promise<Vault | null> {
   if (!r) return null;
   const opened = nacl.secretbox.open(fromB64(r.box), fromB64(r.nonce), key);
   if (!opened) throw new Error('could not decrypt');
-  return JSON.parse(new TextDecoder().decode(opened)) as Vault;
+  return cleanVault(JSON.parse(new TextDecoder().decode(opened)));
 }
 
-/** Encrypts and sends the backup. */
+/** Encrypts and sends the backup. Throws when the server did not take it, so a stale backup is never called up to date. */
 export async function storeVault(code: string, v: Vault): Promise<void> {
   const { id, key } = await keysFor(code);
   const nonce = getRandomBytes(nacl.secretbox.nonceLength);
   const box = nacl.secretbox(new TextEncoder().encode(JSON.stringify(v)), nonce, key);
-  await rpc('moonday_put', { vault: id, box: toB64(box), nonce: toB64(nonce), shared_at: v.sharedAt });
+  const kept = await rpc<boolean>('moonday_put', { vault: id, box: toB64(box), nonce: toB64(nonce), shared_at: v.sharedAt });
+  if (kept === false) throw new Error('backup not kept');
 }
 
 export async function deleteVault(code: string): Promise<boolean> {
