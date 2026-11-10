@@ -14,6 +14,12 @@ struct LogPeriodIntent: AppIntent {
   static var description = IntentDescription("Logs today as a period day.")
   static var openAppWhenRun = true
   func perform() async throws -> some IntentResult {
+    // left where the app looks each time it opens: a link alone is lost when Moonday was not running yet
+    if let shared = UserDefaults(suiteName: "group.com.quickquotegroup.moonday") {
+      var waiting = shared.array(forKey: "moonday.pending") as? [[String: Any]] ?? []
+      waiting.append(["action": "period", "at": Date().timeIntervalSince1970 * 1000])
+      shared.set(waiting, forKey: "moonday.pending")
+    }
     await openMoonday("action?do=period")
     return .result()
   }

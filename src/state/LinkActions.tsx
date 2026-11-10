@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import * as native from '../../modules/moonday-native';
 import { today } from '../core/days';
@@ -28,10 +28,14 @@ export function LinkActions() {
     };
     Linking.getInitialURL().then(act).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => act(e.url));
-    native.takePendingActions().forEach((a) => a.action === 'period' && logPeriod());
+    // what the Watch or Siri asked for while Moonday was closed, picked up now and each time it comes back
+    const pending = () => native.takePendingActions().forEach((a) => a.action === 'period' && logPeriod());
+    pending();
+    const active = AppState.addEventListener('change', (s) => s === 'active' && pending());
     const watch = native.onWatchAction((a) => a.action === 'period' && logPeriod());
     return () => {
       sub.remove();
+      active.remove();
       watch.remove();
     };
   }, []);

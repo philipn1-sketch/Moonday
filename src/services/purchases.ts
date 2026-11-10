@@ -70,9 +70,10 @@ export async function buy(product: Product): Promise<BuyResult> {
     });
     const bad = purchaseErrorListener((e) => finish(isUserCancelledError(e) ? 'cancelled' : 'failed'));
     const request = { apple: { sku } };
-    (product === 'monthly' ? requestPurchase({ request, type: 'subs' }) : requestPurchase({ request, type: 'in-app' })).catch((e: unknown) =>
-      finish(isUserCancelledError(e) ? 'cancelled' : 'failed'),
-    );
+    (product === 'monthly' ? requestPurchase({ request, type: 'subs' }) : requestPurchase({ request, type: 'in-app' }))
+      // the store can answer with nothing and send no event (Ask to Buy): a moment for a late event, then stop waiting
+      .then((r) => { if (!r) setTimeout(() => finish('pending'), 3_000); })
+      .catch((e: unknown) => finish(isUserCancelledError(e) ? 'cancelled' : 'failed'));
   });
 }
 
