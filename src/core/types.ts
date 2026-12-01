@@ -51,6 +51,10 @@ export interface Settings {
   health?: boolean;
   /** Backup and partner sharing, when on. The code never leaves her phones except inside a share she sends. */
   sync?: SyncState;
+  /** The highest logging milestone Moonday has asked for a rating at. */
+  reviewMilestone?: number;
+  /** When Moonday last asked for a rating. */
+  reviewLastAsk?: number;
 }
 
 export interface SyncState {

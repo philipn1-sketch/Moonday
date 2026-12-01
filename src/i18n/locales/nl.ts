@@ -199,6 +199,7 @@ const nl: Dictionary = {
   "Pregnant": "Zwanger",
   "Previous month": "Vorige maand",
   "Privacy": "Privacy",
+  "Rate {app}": "{app} beoordelen",
   "Protected": "Beschermd",
   "Recent cycles": "Laatste cycli",
   "Reminder time": "Tijd van de herinnering",

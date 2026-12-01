@@ -199,6 +199,7 @@ const ko: Dictionary = {
   "Pregnant": "임신 중",
   "Previous month": "이전 달",
   "Privacy": "개인정보 보호",
+  "Rate {app}": "{app} 평가하기",
   "Protected": "피임함",
   "Recent cycles": "최근 주기",
   "Reminder time": "알림 시간",

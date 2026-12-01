@@ -14,6 +14,8 @@ import * as health from '../services/health';
 import { hasPlus } from '../core/plus';
 import { owned } from '../services/purchases';
 import { cleanCode, isEmptyDay, makeCode, mergeDays, partnerDays, sharedOf } from '../core/sync';
+import { loggedCount, reviewMilestone } from '../core/review';
+import { askForReview } from '../services/review';
 import { deleteVault, fetchVault, forgetKeys, newCodeBytes, storeVault, vaultAvailable } from '../services/vault';
 
 export interface SnackAction {
@@ -72,6 +74,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [todayKey, setTodayKey] = useState(() => today());
   const [snack, setSnack] = useState<Snack | null>(null);
   const daysRef = useRef(days);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const healthOn = useRef(!!settings.health);
   healthOn.current = !!settings.health;
   daysRef.current = days;
@@ -98,6 +102,25 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const dayLog = useCallback((date: DayKey) => daysRef.current.find((d) => d.date === date) ?? { date }, []);
 
+  // Right after a new day is logged: at a milestone, ask the store for a rating once the screen has
+  // settled, and only while Moonday is still open. A partner's phone only views, so it never asks.
+  const maybeAskForReview = useCallback(() => {
+    const s = settingsRef.current;
+    if (s.sync?.role === 'partner') return;
+    const now = Date.now();
+    const milestone = reviewMilestone(s, loggedCount(daysRef.current), now, s.onboarded === true);
+    if (milestone === null) return;
+    setTimeout(() => {
+      if (RNAppState.currentState !== 'active') return;
+      setSettings((cur) => {
+        const next = { ...cur, reviewMilestone: milestone, reviewLastAsk: now };
+        db.putSettings(next);
+        return next;
+      });
+      askForReview().catch(() => {});
+    }, 1500);
+  }, []);
+
   const saveDay = useCallback((date: DayKey, patch: Partial<DayLog>) => {
     const before = daysRef.current.find((d) => d.date === date) ?? { date };
     const next: DayLog = { ...before, ...patch, date, updatedAt: Date.now() };
@@ -108,7 +131,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setDays(daysRef.current);
     // a change to the flow goes to Apple Health, when she has it on
     if (healthOn.current && (before.flow ?? null) !== (next.flow ?? null)) health.writeDay(daysRef.current, next).catch(() => {});
-  }, []);
+    if (isEmptyDay(before) && !isEmptyDay(next)) maybeAskForReview();
+  }, [maybeAskForReview]);
 
   const prediction = useMemo(() => predict(days, settings, todayKey), [days, settings, todayKey]);
 
@@ -152,8 +176,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [pullHealth, settings.health]);
 
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
   const [syncState, setSyncState] = useState<App['sync']['state']>(settings.sync ? 'syncing' : 'off');
   /** Takes a merged log, writing only the days that changed; when none did, nothing is touched or redrawn. */
   const replaceDays = useCallback((next: DayLog[]) => {
