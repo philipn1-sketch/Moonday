@@ -199,6 +199,7 @@ const italian: Dictionary = {
   "Pregnant": "Incinta",
   "Previous month": "Mese precedente",
   "Privacy": "Privacy",
+  "Rate {app}": "Valuta {app}",
   "Protected": "Con protezione",
   "Recent cycles": "Ultimi cicli",
   "Reminder time": "Ora del promemoria",

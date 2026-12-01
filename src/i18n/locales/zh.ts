@@ -199,6 +199,7 @@ const zh: Dictionary = {
   "Pregnant": "怀孕中",
   "Previous month": "上个月",
   "Privacy": "隐私",
+  "Rate {app}": "评价 {app}",
   "Protected": "有保护措施",
   "Recent cycles": "最近的周期",
   "Reminder time": "提醒时间",

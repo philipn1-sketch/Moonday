@@ -199,6 +199,7 @@ const ja: Dictionary = {
   "Pregnant": "妊娠中",
   "Previous month": "前月",
   "Privacy": "プライバシー",
+  "Rate {app}": "{app}を評価",
   "Protected": "避妊あり",
   "Recent cycles": "最近の周期",
   "Reminder time": "リマインダーの時間",

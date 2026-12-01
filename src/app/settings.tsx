@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { MonthPicker } from '../components/MonthPicker';
 import { Stepper } from '../components/Stepper';
@@ -8,13 +8,14 @@ import { Toggle } from '../components/Toggle';
 import { router } from 'expo-router';
 
 import { Card, Choice, QuietButton, Screen, T } from '../components/ui';
-import { PRIVACY_URL, SUPPORT_URL } from '../config';
+import { APP_NAME, PRIVACY_URL, SUPPORT_URL } from '../config';
 import { plusStatus } from '../core/plus';
 import { dateOf } from '../core/days';
 import type { ClockMinutes, Goal, Reminders, Settings as S, ThemeChoice } from '../core/types';
 import { healthAvailable } from '../services/health';
 import { canLock, unlock } from '../services/lock';
 import { askPermission } from '../services/notify';
+import { openStoreForReview } from '../services/review';
 import { t, tn } from '../i18n';
 import { useApp } from '../state/AppState';
 import { usePalette } from '../state/theme';
@@ -144,6 +145,11 @@ export default function Settings() {
           <QuietButton label={t('Help and support')} onPress={() => Linking.openURL(SUPPORT_URL)} testID="support" />
           <QuietButton label={t('Privacy')} onPress={() => Linking.openURL(PRIVACY_URL)} testID="privacy" />
         </View>
+        {Platform.OS !== 'web' && (
+          <View style={styles.links}>
+            <QuietButton label={t('Rate {app}', { app: APP_NAME })} onPress={() => openStoreForReview().catch(() => {})} testID="rate" />
+          </View>
+        )}
 
         <T tone="muted" style={[type.small, { textAlign: 'center' }]}>
           {t('Everything you log stays on this phone. Moonday is not a form of contraception or a medical device.')}

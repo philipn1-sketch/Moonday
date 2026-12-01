@@ -199,6 +199,7 @@ const pt: Dictionary = {
   "Pregnant": "Grávida",
   "Previous month": "Mês anterior",
   "Privacy": "Privacidade",
+  "Rate {app}": "Avaliar o {app}",
   "Protected": "Com proteção",
   "Recent cycles": "Últimos ciclos",
   "Reminder time": "Horário do lembrete",

@@ -199,6 +199,7 @@ const es: Dictionary = {
   "Pregnant": "Embarazada",
   "Previous month": "Mes anterior",
   "Privacy": "Privacidad",
+  "Rate {app}": "Valorar {app}",
   "Protected": "Con protección",
   "Recent cycles": "Ciclos recientes",
   "Reminder time": "Hora del recordatorio",
