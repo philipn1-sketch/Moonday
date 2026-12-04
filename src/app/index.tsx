@@ -1,8 +1,9 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CycleDial } from '../components/CycleDial';
+import { MonthView } from '../components/MonthView';
 import { PlusCard } from '../components/PlusGate';
 import { PregnancyView } from '../components/PregnancyView';
 import { TabBar } from '../components/TabBar';
@@ -15,7 +16,7 @@ import { t, tn } from '../i18n';
 import { useApp } from '../state/AppState';
 import { FLAG_TEXT } from '../core/report';
 import { usePalette } from '../state/theme';
-import { phaseColor, radius, space, type, wash } from '../theme';
+import { line, phaseColor, radius, space, type, wash } from '../theme';
 
 const weekday = (d: string) => dateOf(d).toLocaleDateString(undefined, { weekday: 'narrow' });
 
@@ -24,6 +25,10 @@ export default function Today() {
   const { prediction: pr, todayKey, dayLog, saveDay, showSnack, settings, days, plus, viewOnly } = useApp();
   const p = usePalette();
   const [area, setArea] = useState(0);
+  // A wide, tall window (the unfolded iPhone Duo) is a double page: the dial and today on the left,
+  // the calendar on the right. A phone on its side is too short for that.
+  const { width, height } = useWindowDimensions();
+  const double = width >= 700 && height >= 500;
   const flags = flagsFor(pr);
   const accent = phaseColor(p, pr.phase);
   const log = dayLog(todayKey);
@@ -78,7 +83,9 @@ export default function Today() {
     );
   }
   return (
-    <Screen>
+    <Screen maxWidth={double ? 2 * PAGE_WIDTH : undefined}>
+      <View style={styles.pages}>
+      <View style={double ? styles.leftPage : styles.page}>
       <View style={styles.top}>
         <T tone="muted" style={type.label}>{dateOf(todayKey).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</T>
         {settings.name ? <T style={type.title}>{viewOnly ? t("{name}'s cycle", { name: settings.name }) : t('Hi {name}', { name: settings.name })}</T> : null}
@@ -160,13 +167,27 @@ export default function Today() {
           {pr.stats.confidence === 'high' ? t('Predictions are based on your last cycles.') : t('Predictions get better with each cycle you log.')}
         </T>
       </ScrollView>
+      </View>
+      {double && (
+        <View style={[styles.rightPage, { borderLeftColor: line(p) }]}>
+          <MonthView />
+        </View>
+      )}
+      </View>
       <View style={{ paddingHorizontal: space.side }}><SnackbarSlot /></View>
       <TabBar current="today" />
     </Screen>
   );
 }
 
+/** The widest each page of the double page gets. */
+const PAGE_WIDTH = 560;
+
 const styles = StyleSheet.create({
+  pages: { flex: 1, flexDirection: 'row' },
+  page: { flex: 1 },
+  leftPage: { flex: 1, maxWidth: PAGE_WIDTH },
+  rightPage: { flex: 1, maxWidth: PAGE_WIDTH, borderLeftWidth: StyleSheet.hairlineWidth },
   top: { paddingHorizontal: space.side, paddingTop: space.s, paddingBottom: space.s, gap: 2 },
   body: { paddingHorizontal: space.side, paddingBottom: space.xl, gap: space.l },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
