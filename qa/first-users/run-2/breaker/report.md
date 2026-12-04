@@ -1,0 +1,7 @@
+# Run 2: breaker (17e, then Duo)
+- **Pass:** the reminder line fits above Start and the iOS prompt follows (02, 03). Triple tap on Log period logs once (05). "How are you today?" shows without scrolling, and says "Logged for today. Tap to see or change." after a symptom (12). Sideways the dial is small with the button under it, never broken (13). No Period choice on days ahead, unfolded and folded (21b, 22, 24). Months late reads "Log your latest period" (32). "Conceiving" on one line (30).
+- **Severity 3, fixed after:** Undo after "Remove today from period" didn't bring it back (07 to 10, 31). The snackbar lasted 6 s and pushed the page up, so a slower tap landed on the card underneath. Now Undo stays 10 s and the snackbar floats over Today, so nothing moves; checked by hand: `../../evidence/17e-undo-after-remove-restores.png`.
+- **Severity 2:** Skip on step 3 jumps past step 4, so the iOS prompt comes without the reminder line (01).
+- **Severity 2:** Insights draws a 140 day bar for the gap between July and December while the stat says 28 days (29).
+- **Severity 2:** the App Store rating prompt came about 10 minutes after install, right after logging a past period.
+- **Severity 1:** sideways, the dial's text touches its ring of dots; "Conceiving" in a smaller font; with one period Insights says "Log two periods to see your cycle lengths here." (the new line sits further down).

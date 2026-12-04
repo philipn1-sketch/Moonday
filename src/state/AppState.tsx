@@ -3,7 +3,7 @@ import { AppState as RNAppState } from 'react-native';
 
 import { predict, type Prediction } from '../core/cycle';
 import { today } from '../core/days';
-import { SNACKBAR_MS } from '../config';
+import { SNACKBAR_MS, SNACKBAR_UNDO_MS } from '../config';
 import { DEFAULT_SETTINGS, type DayKey, type DayLog, type Settings } from '../core/types';
 import * as db from '../data/db';
 import { planReminders } from '../core/reminders';
@@ -418,7 +418,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     snackId.current += 1;
     const id = snackId.current;
     setSnack({ id, message, actions });
-    setTimeout(() => setSnack((cur) => (cur?.id === id ? null : cur)), SNACKBAR_MS);
+    setTimeout(() => setSnack((cur) => (cur?.id === id ? null : cur)), actions.length > 0 ? SNACKBAR_UNDO_MS : SNACKBAR_MS);
   }, []);
   const hideSnack = useCallback(() => setSnack(null), []);
 

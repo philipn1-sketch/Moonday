@@ -25,3 +25,17 @@ Both reached first success in 6 actions. The double tap guard and the next perio
 - **Remove today from period:** a quiet text button, not the big one.
 - **How are you today?:** right under the period button. Once something is noted it says "Logged for today. Tap to see or change." (9 languages).
 - **Phone on its side:** a smaller dial, so the button shows under it.
+
+## Judge (run 1)
+Needs round 2: double taps, the card after logging, the sideways dial, days ahead on the Duo, months late, Insights, the reminder line (`judge.md`). Also found: the sideways dial could measure below zero on its first frame, and removing today had no Undo.
+
+## Fix pass 3
+- **Remove today from period:** offers Undo.
+- **Dial:** never smaller than 160 points.
+- **A day ahead already marked:** keeps its Period choice, so it can be cleared.
+
+## Run 2: breaker (17e and Duo)
+Most checks passed. Undo after removing today didn't work: the 6 s snackbar went and the page moved, so the tap landed on the card.
+
+## Fix pass 4
+- **Snackbar:** a message with Undo stays 10 s, and on Today it floats above the tab bar instead of pushing the page. Undo after removing today now brings the period back (`first-users/evidence/17e-undo-after-remove-restores.png`).

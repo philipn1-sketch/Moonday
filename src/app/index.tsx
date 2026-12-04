@@ -195,7 +195,10 @@ export default function Today() {
         </View>
       )}
       </View>
-      <View style={{ paddingHorizontal: space.side }}><SnackbarSlot /></View>
+      {/* floats above the tab bar: when it goes nothing moves, so a late tap where Undo was can't land on the card */}
+      <View style={styles.snackHolder}>
+        <View style={styles.snackFloat}><SnackbarSlot /></View>
+      </View>
       <TabBar current="today" />
     </Screen>
   );
@@ -205,6 +208,8 @@ export default function Today() {
 const PAGE_WIDTH = 560;
 
 const styles = StyleSheet.create({
+  snackHolder: { height: 0, zIndex: 2 },
+  snackFloat: { position: 'absolute', left: space.side, right: space.side, bottom: space.s },
   pages: { flex: 1, flexDirection: 'row' },
   page: { flex: 1 },
   leftPage: { flex: 1, maxWidth: PAGE_WIDTH },
