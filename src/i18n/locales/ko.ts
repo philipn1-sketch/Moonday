@@ -243,6 +243,7 @@ const ko: Dictionary = {
   "Stress, travel and illness can all shift a cycle. A test can help if pregnancy is possible.": "스트레스, 여행, 질병 모두 주기에 영향을 줄 수 있어요. 임신 가능성이 있다면 테스트가 도움이 돼요.",
   "Symptoms": "증상",
   "Symptoms, mood, discharge, sex, tests and more": "증상, 기분, 분비물, 관계, 테스트 등",
+  "Logged for today. Tap to see or change.": "오늘 기록했어요. 탭해서 보거나 바꿀 수 있어요.",
   "Syncing.": "동기화 중이에요.",
   "Taken today": "오늘 복용함",
   "Temperature": "체온",

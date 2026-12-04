@@ -243,6 +243,7 @@ const ja: Dictionary = {
   "Stress, travel and illness can all shift a cycle. A test can help if pregnancy is possible.": "ストレスや旅行、体調不良でも周期はずれることがあります。妊娠の可能性がある場合は、検査薬で確かめてみましょう。",
   "Symptoms": "症状",
   "Symptoms, mood, discharge, sex, tests and more": "症状、気分、おりもの、セックス、検査など",
+  "Logged for today. Tap to see or change.": "今日の記録があります。タップして確認・変更できます。",
   "Syncing.": "同期しています。",
   "Taken today": "今日飲んだ",
   "Temperature": "体温",

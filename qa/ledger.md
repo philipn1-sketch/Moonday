@@ -17,3 +17,11 @@ All three reached first success in 6 to 9 actions. The double page and folding w
 - **Reminders:** the last Welcome step says Moonday will ask to remind you before your period, and that it can be turned off.
 - **Settings:** "Conceiving" shrinks to fit instead of breaking mid word. "They cannot change anything."
 - New strings in all 9 languages.
+
+## Run 1: impatient and mobile (17e)
+Both reached first success in 6 actions. The double tap guard and the next period line worked. Problems: "Remove today from period" looked like Log period; "How are you today?" fell below the fold; the card gave no sign a day was logged; on a phone on its side the dial filled the screen.
+
+## Fix pass 2
+- **Remove today from period:** a quiet text button, not the big one.
+- **How are you today?:** right under the period button. Once something is noted it says "Logged for today. Tap to see or change." (9 languages).
+- **Phone on its side:** a smaller dial, so the button shows under it.
