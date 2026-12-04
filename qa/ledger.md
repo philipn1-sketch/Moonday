@@ -4,3 +4,16 @@
 - **Landscape:** allowed (orientation "default"). Side safe areas and a 640 point readable width were already in.
 - **Double page:** on a window at least 700 wide and 500 tall (the unfolded Duo), the dial and today sit on the left page and the calendar on the right. The calendar month became one shared view, used by the Calendar tab and the right page.
 - **Checks:** types and 97 tests pass; no dashes in app text; lint has only warnings from before.
+
+## Run 1: non-native, breaker, skeptic (Duo)
+All three reached first success in 6 to 9 actions. The double page and folding were right; no freeze. Problems: during a period the dial never said when the next is due; a quick double tap on Log period took the day back off; a period could be logged weeks ahead; Insights said "Nothing unusual" after one period; the notification prompt came cold.
+
+## Fix pass 1
+- **Dial:** during a period it also says "Next period around 29 Dec".
+- **Log period:** a second tap within 0.8 s is ignored.
+- **Future days:** the Period choice shows only for days that have come.
+- **Months late:** more than 60 days late reads "Log your latest period" instead of "125 days late".
+- **Insights:** with fewer than two cycles it says "After two cycles, Moonday can point out anything worth asking about."
+- **Reminders:** the last Welcome step says Moonday will ask to remind you before your period, and that it can be turned off.
+- **Settings:** "Conceiving" shrinks to fit instead of breaking mid word. "They cannot change anything."
+- New strings in all 9 languages.

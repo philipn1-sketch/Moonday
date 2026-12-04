@@ -99,6 +99,10 @@ export default function Welcome() {
           )}
         </ScrollView>
         <View style={styles.bottom}>
+          {/* says why iOS is about to ask, so the prompt doesn't come cold */}
+          {step === last && !pregnant && settings.reminders.period && (
+            <T tone="muted" style={[type.small, { textAlign: 'center' }]}>{t('Next, Moonday asks to remind you before your period. You can turn this off in Settings.')}</T>
+          )}
           <PrimaryButton label={step === last ? t('Start') : t('Next')} onPress={next} testID={step === last ? 'welcome-finish' : 'welcome-next'} />
         </View>
       </KeyboardAvoidingView>

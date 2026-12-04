@@ -48,7 +48,7 @@ function NumberInput({ value, onChange, testID, placeholder, color, placeholderC
 export default function LogDay() {
   const { date } = useLocalSearchParams<{ date: string }>();
   const day = date ?? today();
-  const { dayLog, saveDay, showSnack, settings, viewOnly } = useApp();
+  const { dayLog, saveDay, showSnack, settings, viewOnly, todayKey } = useApp();
   const imperial = settings.units === 'imperial';
   const p = usePalette();
   const [draft, setDraft] = useState<DayLog>(() => dayLog(day));
@@ -95,7 +95,8 @@ export default function LogDay() {
         title={dateOf(day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <Section title={t('Period')}>{chips(FLOWS, (id) => draft.flow === id, one('flow'), p.period, 'flow-')}</Section>
+          {/* a period is logged once the day has come, never ahead */}
+          {day <= todayKey && <Section title={t('Period')}>{chips(FLOWS, (id) => draft.flow === id, one('flow'), p.period, 'flow-')}</Section>}
           <Section title={t('Symptoms')}>{chips(SYMPTOMS, (id) => !!draft.symptoms?.includes(id), many('symptoms'), p.accent, 'symptom-')}</Section>
           <Section title={t('Mood')}>{chips(MOODS, (id) => !!draft.moods?.includes(id), many('moods'))}</Section>
           <Section title={t('Energy')}>{chips(ENERGY, (id) => draft.energy === id, one('energy'))}</Section>
