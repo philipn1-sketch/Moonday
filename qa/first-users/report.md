@@ -20,7 +20,7 @@
 
 ## Needs a human (Philip)
 1. **Privacy page:** on philipn1-sketch.github.io, naming QuickQuote Group and a quick-quote.com.au contact. For a period app this worried the skeptic.
-2. **Free week:** Settings says "Free week of Moonday Plus: 7 days left." before anyone starts anything. Say whether a charge follows (it doesn't, if it's a free week with no subscription).
+2. **Free week:** Settings says "Free week of Moonday Plus: 7 days left." before anyone starts anything. Say plainly whether a charge follows.
 3. **Plus modes:** Welcome offers Conceiving and Pregnant with no hint they become Plus after the free week.
 4. **Data:** no export or "delete all my data"; backup only comes with partner sharing.
 5. **Reminders denied:** "Period coming" stays on in Settings with nothing saying reminders won't arrive.
