@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CycleDial } from '../components/CycleDial';
@@ -38,13 +38,20 @@ export default function Today() {
     ? t('Log your period to start')
     : pr.inPeriod
       ? t('Period day {n}', { n: diff(pr.lastPeriod!.start, todayKey) + 1 })
-      : pr.daysLate > 0
+      : pr.daysLate > 60
+        // months late most often means a period wasn't logged, not that one is missing
+        ? t('Log your latest period')
+        : pr.daysLate > 0
         ? tn('{n} day late', '{n} days late', pr.daysLate)
         : pr.daysUntilPeriod === 0
           ? t('Period expected today')
           : tn('Period in {n} day', 'Period in {n} days', pr.daysUntilPeriod ?? 0);
 
+  const lastTap = useRef(0);
   const togglePeriod = () => {
+    // a quick second tap would take the day straight back off: one tap at a time
+    if (Date.now() - lastTap.current < 800) return;
+    lastTap.current = Date.now();
     if (log.flow) {
       saveDay(todayKey, { flow: undefined });
       showSnack(t('Removed today from your period.'));
@@ -111,6 +118,11 @@ export default function Today() {
             <View style={styles.centre} accessible accessibilityLabel={`${headline}. ${pr.phase ? t(PHASE_NAME[pr.phase]) : ''}`}>
               {pr.cycleDay !== null && <T tone="muted" style={type.label}>{t('Cycle day {n}', { n: pr.cycleDay })}</T>}
               <T style={[type.hero, styles.headline, { fontSize: dial > 280 ? 34 : 28 }]} numberOfLines={2} adjustsFontSizeToFit>{headline}</T>
+              {pr.inPeriod && pr.nextPeriod && (
+                <T tone="muted" style={[type.label, { textAlign: 'center' }]}>
+                  {t('Next period around {date}', { date: dateOf(pr.nextPeriod.start).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) })}
+                </T>
+              )}
               {pr.phase && (
                 <View style={[styles.phase, { backgroundColor: wash(accent, '33') }]}>
                   <T style={[type.small, { color: accent }]}>{t(PHASE_NAME[pr.phase])}</T>

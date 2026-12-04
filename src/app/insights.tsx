@@ -98,7 +98,9 @@ export default function Insights() {
 
         <Card style={{ gap: space.s }}>
           <T style={type.body}>{t('For your doctor')}</T>
-          {flags.length === 0 ? (
+          {flags.length === 0 && stats.cycles.length < 2 ? (
+            <T tone="muted" style={type.label}>{t('After two cycles, Moonday can point out anything worth asking about.')}</T>
+          ) : flags.length === 0 ? (
             <T tone="muted" style={type.label}>{t('Nothing unusual in your recent cycles.')}</T>
           ) : (
             flags.map((f) => <T key={f} tone="muted" style={type.label}>{`• ${t(FLAG_TEXT[f])}`}</T>)

@@ -123,7 +123,7 @@ export function Choice<V extends string>({ options, value, onChange, label }: { 
         return (
           <Pressable key={o.value} testID={`choice-${o.value}`} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityState={{ checked: on }}
             style={[styles.choiceItem, on && { backgroundColor: p.accent }]}>
-            <T tone={on ? 'onAccent' : 'ink'}>{o.label}</T>
+            <T tone={on ? 'onAccent' : 'ink'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{o.label}</T>
           </Pressable>
         );
       })}

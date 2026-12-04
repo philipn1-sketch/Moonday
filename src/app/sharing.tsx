@@ -104,7 +104,7 @@ export default function Sharing() {
       <View style={{ gap: space.l }}>
         {!plus ? <PlusCard feature="sharing" /> : <Card style={{ gap: space.m }}>
           <T style={type.title}>{t('Share with your partner')}</T>
-          <T tone="muted" style={type.label}>{t('Your partner sees your phase, your next period and your fertile window on their phone. They can not change anything.')}</T>
+          <T tone="muted" style={type.label}>{t('Your partner sees your phase, your next period and your fertile window on their phone. They cannot change anything.')}</T>
           <T tone="muted" style={type.label}>{t('It also keeps an encrypted backup, so a new phone gets everything back. Only someone with your code can read it, not even us.')}</T>
           <PrimaryButton label={busy ? t('Starting') : t('Start sharing')} testID="start-sharing" onPress={async () => {
             if (busy) return;
