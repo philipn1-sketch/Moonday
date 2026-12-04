@@ -96,7 +96,7 @@ export default function LogDay() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {/* a period is logged once the day has come, never ahead */}
-          {day <= todayKey && <Section title={t('Period')}>{chips(FLOWS, (id) => draft.flow === id, one('flow'), p.period, 'flow-')}</Section>}
+          {(day <= todayKey || !!dayLog(day).flow) && <Section title={t('Period')}>{chips(FLOWS, (id) => draft.flow === id, one('flow'), p.period, 'flow-')}</Section>}
           <Section title={t('Symptoms')}>{chips(SYMPTOMS, (id) => !!draft.symptoms?.includes(id), many('symptoms'), p.accent, 'symptom-')}</Section>
           <Section title={t('Mood')}>{chips(MOODS, (id) => !!draft.moods?.includes(id), many('moods'))}</Section>
           <Section title={t('Energy')}>{chips(ENERGY, (id) => draft.energy === id, one('energy'))}</Section>
