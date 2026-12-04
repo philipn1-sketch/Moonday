@@ -243,6 +243,7 @@ const nl: Dictionary = {
   "Stress, travel and illness can all shift a cycle. A test can help if pregnancy is possible.": "Stress, reizen en ziekte kunnen je cyclus allemaal verschuiven. Een test kan helpen als je zwanger zou kunnen zijn.",
   "Symptoms": "Klachten",
   "Symptoms, mood, discharge, sex, tests and more": "Klachten, stemming, afscheiding, seks, tests en meer",
+  "Logged for today. Tap to see or change.": "Vastgelegd voor vandaag. Tik om te bekijken of aan te passen.",
   "Syncing.": "Bezig met synchroniseren.",
   "Taken today": "Vandaag ingenomen",
   "Temperature": "Temperatuur",

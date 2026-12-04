@@ -243,6 +243,7 @@ const es: Dictionary = {
   "Stress, travel and illness can all shift a cycle. A test can help if pregnancy is possible.": "El estrés, los viajes y las enfermedades pueden alterar el ciclo. Un test puede ayudar si es posible un embarazo.",
   "Symptoms": "Síntomas",
   "Symptoms, mood, discharge, sex, tests and more": "Síntomas, ánimo, flujo, relaciones, tests y más",
+  "Logged for today. Tap to see or change.": "Registrado hoy. Toca para verlo o cambiarlo.",
   "Syncing.": "Sincronizando.",
   "Taken today": "Tomada hoy",
   "Temperature": "Temperatura",

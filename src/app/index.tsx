@@ -7,7 +7,7 @@ import { MonthView } from '../components/MonthView';
 import { PlusCard } from '../components/PlusGate';
 import { PregnancyView } from '../components/PregnancyView';
 import { TabBar } from '../components/TabBar';
-import { Card, PrimaryButton, Screen, SecondaryButton, SnackbarSlot, T } from '../components/ui';
+import { Card, PrimaryButton, QuietButton, Screen, SecondaryButton, SnackbarSlot, T } from '../components/ui';
 import { chanceOn, flagsFor } from '../core/cycle';
 import { addDays, dateOf, diff } from '../core/days';
 import { PHASE_NAME, PHASE_TIP } from '../core/options';
@@ -32,6 +32,8 @@ export default function Today() {
   const flags = flagsFor(pr);
   const accent = phaseColor(p, pr.phase);
   const log = dayLog(todayKey);
+  // anything noted today besides the period itself
+  const noted = !isEmptyDay({ ...log, flow: undefined });
   const chance = plus && settings.goal === 'conceive' && pr.phase ? chanceOn(pr, todayKey) : null;
 
   const headline = pr.phase === null
@@ -63,7 +65,8 @@ export default function Today() {
     }
   };
 
-  const dial = Math.min(320, Math.max(220, area - 40));
+  // a phone on its side keeps the dial small enough for the button to show under it
+  const dial = height < 500 ? Math.min(200, area - 40) : Math.min(320, Math.max(220, area - 40));
   if (!settings.onboarded && days.length === 0) return <Redirect href="/welcome" />;
   // her pregnancy week is hers with or without Plus: the cycle view would call her period weeks late
   if (settings.goal === 'pregnant' && settings.pregnancyStart) {
@@ -132,7 +135,20 @@ export default function Today() {
           </CycleDial>
         </View>
 
-        {!viewOnly && <PrimaryButton label={log.flow ? t('Remove today from period') : pr.inPeriod ? t('Log period today') : t('Log period')} onPress={togglePeriod} testID="period-today" />}
+        {/* once today is logged the way back is quiet, so a second impatient tap doesn't undo it */}
+        {!viewOnly && (log.flow
+          ? <QuietButton label={t('Remove today from period')} onPress={togglePeriod} testID="period-today" />
+          : <PrimaryButton label={pr.inPeriod ? t('Log period today') : t('Log period')} onPress={togglePeriod} testID="period-today" />)}
+
+        {/* right under the button, so a tip card can't push it below the fold */}
+        {!viewOnly && <Pressable onPress={() => router.push(`/log/${todayKey}`)} testID="log-today" accessibilityRole="button"
+          style={({ pressed }) => [styles.logCard, { backgroundColor: p.surface, opacity: pressed ? 0.85 : 1 }]}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T style={type.title}>{t('How are you today?')}</T>
+            <T tone="muted" style={type.label}>{noted ? t('Logged for today. Tap to see or change.') : t('Symptoms, mood, discharge, sex, tests and more')}</T>
+          </View>
+          <View style={[styles.plus, { backgroundColor: p.accent }]}><T tone="onAccent" style={type.title}>+</T></View>
+        </Pressable>}
 
         {!plus && settings.goal !== 'track' && <PlusCard feature="modes" />}
 
@@ -160,14 +176,6 @@ export default function Today() {
           </Card>
         )}
 
-        {!viewOnly && <Pressable onPress={() => router.push(`/log/${todayKey}`)} testID="log-today" accessibilityRole="button"
-          style={({ pressed }) => [styles.logCard, { backgroundColor: p.surface, opacity: pressed ? 0.85 : 1 }]}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <T style={type.title}>{t('How are you today?')}</T>
-            <T tone="muted" style={type.label}>{t('Symptoms, mood, discharge, sex, tests and more')}</T>
-          </View>
-          <View style={[styles.plus, { backgroundColor: p.accent }]}><T tone="onAccent" style={type.title}>+</T></View>
-        </Pressable>}
 
         {flags.length > 0 && (
           <Card style={{ gap: space.xs, borderWidth: 1.5, borderColor: wash(p.period, '80') }}>

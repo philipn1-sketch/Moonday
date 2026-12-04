@@ -243,6 +243,7 @@ const zh: Dictionary = {
   "Stress, travel and illness can all shift a cycle. A test can help if pregnancy is possible.": "压力、旅行和生病都可能让周期变化。如果有怀孕的可能，可以做个检测。",
   "Symptoms": "症状",
   "Symptoms, mood, discharge, sex, tests and more": "症状、心情、白带、同房、检测等",
+  "Logged for today. Tap to see or change.": "今天已记录。轻点查看或更改。",
   "Syncing.": "正在同步。",
   "Taken today": "今天已服用",
   "Temperature": "体温",
