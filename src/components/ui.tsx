@@ -16,12 +16,31 @@ export function T({ tone = 'ink', style, ...rest }: TextProps & { tone?: Tone; s
   return <Text {...rest} style={[type.body, { color: p[tone] }, style]} />;
 }
 
+/**
+ * The widest the content of a screen gets. On a wide window, such as the inner screen of an unfolded
+ * iPhone Duo, the content stays this wide and centred; on a normal phone the window is narrower.
+ */
+export const READABLE_WIDTH = 640;
+
 export function Screen({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[{ flex: 1, backgroundColor: p.bg, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, space.l) }, style]}>
-      {children}
+    <View
+      style={[
+        {
+          flex: 1,
+          backgroundColor: p.bg,
+          paddingTop: insets.top,
+          paddingBottom: Math.max(insets.bottom, space.l),
+          // the sides too: the folded iPhone Duo keeps its camera and status bar down one side
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+        style,
+      ]}
+    >
+      <View style={{ flex: 1, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>{children}</View>
     </View>
   );
 }
