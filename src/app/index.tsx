@@ -55,8 +55,9 @@ export default function Today() {
     if (Date.now() - lastTap.current < 800) return;
     lastTap.current = Date.now();
     if (log.flow) {
+      const was = log.flow;
       saveDay(todayKey, { flow: undefined });
-      showSnack(t('Removed today from your period.'));
+      showSnack(t('Removed today from your period.'), [{ label: t('Undo'), onPress: () => saveDay(todayKey, { flow: was }) }]);
     } else {
       saveDay(todayKey, { flow: 'medium' });
       showSnack(pr.inPeriod ? t('Logged today as a period day.') : t('Period started. Predictions updated.'), [
@@ -66,7 +67,7 @@ export default function Today() {
   };
 
   // a phone on its side keeps the dial small enough for the button to show under it
-  const dial = height < 500 ? Math.min(200, area - 40) : Math.min(320, Math.max(220, area - 40));
+  const dial = height < 500 ? Math.max(160, Math.min(200, area - 40)) : Math.min(320, Math.max(220, area - 40));
   if (!settings.onboarded && days.length === 0) return <Redirect href="/welcome" />;
   // her pregnancy week is hers with or without Plus: the cycle view would call her period weeks late
   if (settings.goal === 'pregnant' && settings.pregnancyStart) {
