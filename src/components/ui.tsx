@@ -22,7 +22,7 @@ export function T({ tone = 'ink', style, ...rest }: TextProps & { tone?: Tone; s
  */
 export const READABLE_WIDTH = 640;
 
-export function Screen({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Screen({ children, style, maxWidth = READABLE_WIDTH }: { children: ReactNode; style?: StyleProp<ViewStyle>; maxWidth?: number }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   return (
@@ -40,7 +40,7 @@ export function Screen({ children, style }: { children: ReactNode; style?: Style
         style,
       ]}
     >
-      <View style={{ flex: 1, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>{children}</View>
+      <View style={{ flex: 1, width: '100%', maxWidth, alignSelf: 'center' }}>{children}</View>
     </View>
   );
 }
