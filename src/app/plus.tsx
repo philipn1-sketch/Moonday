@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { PillButton, PrimaryButton, QuietButton, Screen, T, TopBar } from '../components/ui';
-import { PLUS_FEATURES, plusStatus, PRICES, TRIAL_DAYS, type PlusFeature } from '../core/plus';
+import { PLUS_FEATURES, plusStatus, PRICES, trialDaysLeft, trialEndsAt, type PlusFeature } from '../core/plus';
 import { PRIVACY_URL, TERMS_URL } from '../config';
 import { buy, restore, storePrices, type Product } from '../services/purchases';
 import { useApp } from '../state/AppState';
@@ -27,6 +27,10 @@ export default function Plus() {
   }, []);
   const price = (k: Product) => (prices[k] ? t(k === 'lifetime' ? '{price} once' : '{price} a month', { price: prices[k]! }) : t(PRICES[k]));
   const owned = settings.plus?.owned !== undefined;
+  // the free week runs in the app, before any purchase: say so first, so nobody thinks buying starts a trial
+  const daysLeft = trialDaysLeft(settings, now);
+  const trialEnd = trialEndsAt(settings);
+  const freeUntil = trialEnd ? new Date(trialEnd).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
   const first = PLUS_FEATURES.find((f) => f.id === (feature as PlusFeature));
   const list = first ? [first, ...PLUS_FEATURES.filter((f) => f !== first)] : PLUS_FEATURES;
@@ -58,7 +62,14 @@ export default function Plus() {
     <Screen>
       <TopBar left={<PillButton label={t('Close')} onPress={() => router.back()} testID="plus-close" />} title={t('Moonday Plus')} />
       <ScrollView contentContainerStyle={styles.body}>
-        <T tone="muted" style={type.body}>{plusStatus(settings, now)}</T>
+        {!owned && daysLeft > 0 ? (
+          <View style={[styles.trial, { backgroundColor: wash(p.accent, '26'), borderColor: p.accent }]} testID="plus-free-week">
+            <T style={type.title}>{plusStatus(settings, now)}</T>
+            <T style={type.label}>{t('Every Plus feature is free until {date}. Nothing is charged unless you choose a plan below.', { date: freeUntil })}</T>
+          </View>
+        ) : (
+          <T tone="muted" style={type.body}>{plusStatus(settings, now)}</T>
+        )}
         {plus && <T tone="muted" style={type.label}>{t('Period tracking, predictions, the calendar and reminders are always free.')}</T>}
         <View style={{ gap: space.m }}>
           {list.map((f) => (
@@ -99,7 +110,7 @@ export default function Plus() {
             {product === 'monthly'
               ? t('Payment is charged to your Apple ID. Monthly renews automatically at {price} unless cancelled at least 24 hours before the month ends, in Settings, your name, Subscriptions.', { price: price('monthly') })
               : t('One payment, charged to your Apple ID. Shared with your Apple family.')}
-            {' '}{t('New phones get {n} days of Plus free.', { n: TRIAL_DAYS })}
+            {daysLeft > 0 ? ` ${t('Buying now charges you today, and Plus stays on after your free week ends.')}` : ''}
           </T>
           <View style={styles.links}>
             <QuietButton label={t('Restore')} onPress={onRestore} testID="plus-restore" />
@@ -117,5 +128,6 @@ const styles = StyleSheet.create({
   feature: { borderRadius: radius.row, paddingHorizontal: space.l, paddingVertical: space.m, gap: 2 },
   bottom: { paddingHorizontal: space.side, gap: space.s },
   links: { flexDirection: 'row', justifyContent: 'center', gap: space.l },
+  trial: { borderRadius: radius.row, borderWidth: 2, paddingHorizontal: space.l, paddingVertical: space.m, gap: space.xs },
   option: { flex: 1, borderRadius: radius.row, borderWidth: 2, paddingHorizontal: space.l, paddingVertical: space.m, gap: 2 },
 });
