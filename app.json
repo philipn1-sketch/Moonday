@@ -96,6 +96,15 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "android": {
+      "package": "au.com.quickquote.moonday"
+    },
+    "owner": "philipn1-sketch",
+    "extra": {
+      "eas": {
+        "projectId": "510cc24b-5e83-41af-96aa-7cb055c9f8d4"
+      }
     }
   }
 }
