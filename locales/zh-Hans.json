@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "开启锁定后，Moonday 使用面容 ID 保护你的周期隐私。",
+    "NSHealthShareUsageDescription": "Moonday 会读取你在其他 App 中记录的经期日，让预测也能用上它们。",
+    "NSHealthUpdateUsageDescription": "开启后，Moonday 会把你记录的经期日保存到“健康”。"
+  }
+}

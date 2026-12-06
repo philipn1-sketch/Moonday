@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "O Moonday usa o Face ID para manter seu ciclo privado quando o bloqueio está ativo.",
+    "NSHealthShareUsageDescription": "O Moonday lê os dias de menstruação que você registrou em outros apps, para que suas previsões também os usem.",
+    "NSHealthUpdateUsageDescription": "O Moonday salva no app Saúde os dias de menstruação que você registra, quando você ativa essa opção."
+  }
+}

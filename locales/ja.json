@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "ロックがオンのとき、Moondayは周期を他の人に見られないようにFace IDを使います。",
+    "NSHealthShareUsageDescription": "予測にも反映できるように、Moondayは他のアプリで記録した生理日を読み込みます。",
+    "NSHealthUpdateUsageDescription": "オンにすると、Moondayは記録した生理日をヘルスケアに保存します。"
+  }
+}

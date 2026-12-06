@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "잠금이 켜져 있으면 Moonday는 Face ID로 주기 정보를 비공개로 지킵니다.",
+    "NSHealthShareUsageDescription": "다른 앱에서 기록한 생리일도 예측에 쓰이도록 Moonday가 읽어 옵니다.",
+    "NSHealthUpdateUsageDescription": "켜 두면 Moonday가 기록한 생리일을 건강 앱에 저장합니다."
+  }
+}

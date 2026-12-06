@@ -18,7 +18,8 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSHealthShareUsageDescription": "Moonday reads period days you logged in other apps, so your predictions use them too.",
-        "NSHealthUpdateUsageDescription": "Moonday saves the period days you log to Apple Health, when you turn this on."
+        "NSHealthUpdateUsageDescription": "Moonday saves the period days you log to Apple Health, when you turn this on.",
+        "CFBundleAllowMixedLocalizations": true
       },
       "entitlements": {
         "com.apple.developer.healthkit": true,
@@ -31,6 +32,17 @@
     "web": {
       "output": "single",
       "favicon": "./assets/favicon.png"
+    },
+    "locales": {
+      "de": "./locales/de.json",
+      "es": "./locales/es.json",
+      "fr": "./locales/fr.json",
+      "it": "./locales/it.json",
+      "pt": "./locales/pt.json",
+      "nl": "./locales/nl.json",
+      "ja": "./locales/ja.json",
+      "zh-Hans": "./locales/zh-Hans.json",
+      "ko": "./locales/ko.json"
     },
     "plugins": [
       "expo-router",
@@ -98,7 +110,11 @@
       "typedRoutes": false
     },
     "android": {
-      "package": "au.com.quickquote.moonday"
+      "package": "au.com.quickquote.moonday",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#14132B"
+      }
     },
     "owner": "philipn1-sketch",
     "extra": {

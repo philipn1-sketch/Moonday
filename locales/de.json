@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Moonday nutzt Face ID, damit dein Zyklus privat bleibt, wenn die Sperre an ist.",
+    "NSHealthShareUsageDescription": "Moonday liest Periodentage, die du in anderen Apps eingetragen hast, damit deine Vorhersagen sie auch nutzen.",
+    "NSHealthUpdateUsageDescription": "Moonday speichert die Periodentage, die du einträgst, in Apple Health, wenn du das einschaltest."
+  }
+}

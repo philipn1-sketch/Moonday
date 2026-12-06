@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Moonday gebruikt Face ID om je cyclus privé te houden als de vergrendeling aan staat.",
+    "NSHealthShareUsageDescription": "Moonday leest menstruatiedagen die je in andere apps hebt bijgehouden, zodat je voorspellingen die ook gebruiken.",
+    "NSHealthUpdateUsageDescription": "Moonday bewaart de menstruatiedagen die je bijhoudt in Apple Gezondheid, als je dat aanzet."
+  }
+}

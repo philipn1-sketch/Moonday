@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Moonday usa Face ID per mantenere privato il tuo ciclo quando il blocco è attivo.",
+    "NSHealthShareUsageDescription": "Moonday legge i giorni di ciclo che hai registrato in altre app, così anche le tue previsioni li usano.",
+    "NSHealthUpdateUsageDescription": "Moonday salva in Salute i giorni di ciclo che registri, quando lo attivi."
+  }
+}

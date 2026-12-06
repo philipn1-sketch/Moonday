@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Moonday utilise Face ID pour garder ton cycle privé quand le verrouillage est activé.",
+    "NSHealthShareUsageDescription": "Moonday lit les jours de règles que tu as notés dans d'autres apps, pour que tes prévisions en tiennent compte.",
+    "NSHealthUpdateUsageDescription": "Moonday enregistre dans Santé les jours de règles que tu notes, quand tu l'actives."
+  }
+}
