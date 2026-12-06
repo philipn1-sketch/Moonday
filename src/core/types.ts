@@ -55,6 +55,8 @@ export interface Settings {
   reviewMilestone?: number;
   /** When Moonday last asked for a rating. */
   reviewLastAsk?: number;
+  /** When Moonday first opened on this phone, so it never asks for a rating in the first days. */
+  installedAt?: number;
 }
 
 export interface SyncState {
@@ -68,9 +70,10 @@ export interface SyncState {
 }
 
 export interface PlusState {
-  /** When her free week started: the first time the app opened. */
+  /** Left from test builds that gave a free week in the app; no longer used (the App Store gives the trial now). */
   trialStartedAt?: number;
-  owned?: 'monthly' | 'lifetime';
+  /** What this Apple ID owns: a plan, or Plus for life (no longer sold, kept by anyone who bought it). */
+  owned?: 'monthly' | 'yearly' | 'lifetime';
 }
 
 /** A time of day, in minutes after midnight. */

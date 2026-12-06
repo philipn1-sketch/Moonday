@@ -1,41 +1,42 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { PillButton, PrimaryButton, QuietButton, Screen, T, TopBar } from '../components/ui';
-import { PLUS_FEATURES, plusStatus, PRICES, trialDaysLeft, trialEndsAt, type PlusFeature } from '../core/plus';
+import {
+  FALLBACK_OFFERS, offerLine, PLUS_FEATURES, plusStatus, renewal, trialLength, type Offer, type Owned, type PlusFeature, type Product,
+} from '../core/plus';
 import { PRIVACY_URL, TERMS_URL } from '../config';
-import { buy, restore, storePrices, type Product } from '../services/purchases';
+import { buy, restore, storeOffers } from '../services/purchases';
 import { useApp } from '../state/AppState';
 import { usePalette } from '../state/theme';
 import { radius, space, type, wash } from '../theme';
 import { t } from '../i18n';
 
+const PLANS: Product[] = ['yearly', 'monthly'];
+
 /** What Moonday Plus adds, and how to get it. The feature she tapped comes first. */
 export default function Plus() {
   const { feature } = useLocalSearchParams<{ feature?: string }>();
-  const { settings, updateSettings, plus } = useApp();
+  const { settings, updateSettings } = useApp();
   const p = usePalette();
-  const now = Date.now();
-  const [product, setProduct] = useState<Product>('lifetime');
+  const { height } = useWindowDimensions();
+  const [product, setProduct] = useState<Product>('yearly');
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // the App Store's own prices for her country; the Australian prices show until they arrive
-  const [prices, setPrices] = useState<Partial<Record<Product, string>>>({});
+  // the App Store's own prices and free trials for her; the US prices show until they arrive
+  const [offers, setOffers] = useState<Partial<Record<Product, Offer>>>({});
   useEffect(() => {
-    storePrices().then(setPrices).catch(() => {});
+    storeOffers().then(setOffers).catch(() => {});
   }, []);
-  const price = (k: Product) => (prices[k] ? t(k === 'lifetime' ? '{price} once' : '{price} a month', { price: prices[k]! }) : t(PRICES[k]));
+  const offer = (k: Product): Offer => offers[k] ?? FALLBACK_OFFERS[k];
+  const chosen = offer(product);
   const owned = settings.plus?.owned !== undefined;
-  // the free week runs in the app, before any purchase: say so first, so nobody thinks buying starts a trial
-  const daysLeft = trialDaysLeft(settings, now);
-  const trialEnd = trialEndsAt(settings);
-  const freeUntil = trialEnd ? new Date(trialEnd).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
   const first = PLUS_FEATURES.find((f) => f.id === (feature as PlusFeature));
   const list = first ? [first, ...PLUS_FEATURES.filter((f) => f !== first)] : PLUS_FEATURES;
 
-  const unlock = (what: Product) => updateSettings({ plus: { ...settings.plus, owned: what } });
+  const unlock = (what: Owned) => updateSettings({ plus: { ...settings.plus, owned: what } });
   const onBuy = async () => {
     setMessage(null);
     setBusy(true);
@@ -58,19 +59,62 @@ export default function Plus() {
     }
   };
 
+  // the plan's name, its length and price, the free trial and how to cancel, all right by the buy button
+  const title = (k: Product) => (k === 'yearly' ? t('Moonday Plus Yearly') : t('Moonday Plus Monthly'));
+  const after = renewal(product, chosen.price);
+  const terms = chosen.trial
+    ? t('{plan}: free for {length}, then {after}. Renews automatically until you cancel. Nothing is charged until the free trial ends.', { plan: title(product), length: trialLength(chosen.trial), after })
+    : t('{plan}: {after}, charged today. Renews automatically until you cancel.', { plan: title(product), after });
+  const cancel = Platform.OS === 'android'
+    ? t('Cancel any time in Google Play, Subscriptions, at least a day before it renews.')
+    : t('Cancel any time in Settings at least a day before it renews: Settings, your name, Subscriptions.');
+
+  // on a short window (a phone on its side) the plans scroll with the rest, so the list never gets squeezed out
+  const short = height < 600;
+  const buying = !owned && (
+    <View style={[styles.bottom, short && { paddingHorizontal: 0 }]}>
+      <View style={{ gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel={t('Choose how to pay')}>
+        {PLANS.map((k) => {
+          const on = product === k;
+          return (
+            <Pressable
+              key={k}
+              testID={`plus-${k}`}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              onPress={() => setProduct(k)}
+              style={[styles.option, { backgroundColor: on ? wash(p.accent, '26') : p.surface, borderColor: on ? p.accent : 'transparent' }]}
+            >
+              <T style={type.body}>{title(k)}</T>
+              <T tone={on ? undefined : 'muted'} style={type.label}>{offerLine(k, offer(k))}</T>
+            </Pressable>
+          );
+        })}
+      </View>
+      {message && <T accessibilityLiveRegion="polite" style={[type.label, { textAlign: 'center' }]}>{message}</T>}
+      <PrimaryButton
+        label={busy ? t('Opening the App Store')
+          : chosen.trial ? t('Try it free for {length}', { length: trialLength(chosen.trial) })
+          : t('Subscribe for {after}', { after })}
+        onPress={busy ? () => {} : onBuy}
+        testID="plus-buy"
+      />
+      <T style={[type.small, { textAlign: 'center' }]} testID="plus-terms-line">{terms}</T>
+      <T tone="muted" style={[type.small, { textAlign: 'center' }]}>{cancel}</T>
+      <View style={styles.links}>
+        <QuietButton label={t('Restore')} onPress={onRestore} testID="plus-restore" />
+        <QuietButton label={t('Terms of Use')} onPress={() => Linking.openURL(TERMS_URL)} testID="plus-terms" />
+        <QuietButton label={t('Privacy Policy')} onPress={() => Linking.openURL(PRIVACY_URL)} testID="plus-privacy" />
+      </View>
+    </View>
+  );
+
   return (
     <Screen>
       <TopBar left={<PillButton label={t('Close')} onPress={() => router.back()} testID="plus-close" />} title={t('Moonday Plus')} />
       <ScrollView contentContainerStyle={styles.body}>
-        {!owned && daysLeft > 0 ? (
-          <View style={[styles.trial, { backgroundColor: wash(p.accent, '26'), borderColor: p.accent }]} testID="plus-free-week">
-            <T style={type.title}>{plusStatus(settings, now)}</T>
-            <T style={type.label}>{t('Every Plus feature is free until {date}. Nothing is charged unless you choose a plan below.', { date: freeUntil })}</T>
-          </View>
-        ) : (
-          <T tone="muted" style={type.body}>{plusStatus(settings, now)}</T>
-        )}
-        {plus && <T tone="muted" style={type.label}>{t('Period tracking, predictions, the calendar and reminders are always free.')}</T>}
+        <T tone="muted" style={type.body}>{plusStatus(settings)}</T>
+        {owned && <T tone="muted" style={type.label}>{t('Period tracking, predictions, the calendar and reminders are always free.')}</T>}
         <View style={{ gap: space.m }}>
           {list.map((f) => (
             <View key={f.id} style={[styles.feature, { backgroundColor: p.surface }]}>
@@ -79,46 +123,9 @@ export default function Plus() {
             </View>
           ))}
         </View>
+        {short && buying}
       </ScrollView>
-      {!owned && (
-        <View style={styles.bottom}>
-          <View style={{ flexDirection: 'row', gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel={t('Choose how to pay')}>
-            {(['lifetime', 'monthly'] as Product[]).map((k) => {
-              const on = product === k;
-              return (
-                <Pressable
-                  key={k}
-                  testID={`plus-${k}`}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => setProduct(k)}
-                  style={[styles.option, { backgroundColor: on ? wash(p.accent, '26') : p.surface, borderColor: on ? p.accent : 'transparent' }]}
-                >
-                  <T style={type.body}>{k === 'lifetime' ? t('For life') : t('Monthly')}</T>
-                  <T tone="muted" style={type.label}>{price(k)}</T>
-                </Pressable>
-              );
-            })}
-          </View>
-          {message && <T accessibilityLiveRegion="polite" style={[type.label, { textAlign: 'center' }]}>{message}</T>}
-          <PrimaryButton
-            label={busy ? t('Opening the App Store') : t('Get Moonday Plus for {price}', { price: price(product) })}
-            onPress={busy ? () => {} : onBuy}
-            testID="plus-buy"
-          />
-          <T tone="muted" style={[type.small, { textAlign: 'center' }]}>
-            {product === 'monthly'
-              ? t('Payment is charged to your Apple ID. Monthly renews automatically at {price} unless cancelled at least 24 hours before the month ends, in Settings, your name, Subscriptions.', { price: price('monthly') })
-              : t('One payment, charged to your Apple ID. Shared with your Apple family.')}
-            {daysLeft > 0 ? ` ${t('Buying now charges you today, and Plus stays on after your free week ends.')}` : ''}
-          </T>
-          <View style={styles.links}>
-            <QuietButton label={t('Restore')} onPress={onRestore} testID="plus-restore" />
-            <QuietButton label={t('Terms')} onPress={() => Linking.openURL(TERMS_URL)} testID="plus-terms" />
-            <QuietButton label={t('Privacy')} onPress={() => Linking.openURL(PRIVACY_URL)} testID="plus-privacy" />
-          </View>
-        </View>
-      )}
+      {!short && buying}
     </Screen>
   );
 }
@@ -127,7 +134,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: space.side, paddingBottom: space.xl, gap: space.l },
   feature: { borderRadius: radius.row, paddingHorizontal: space.l, paddingVertical: space.m, gap: 2 },
   bottom: { paddingHorizontal: space.side, gap: space.s },
-  links: { flexDirection: 'row', justifyContent: 'center', gap: space.l },
-  trial: { borderRadius: radius.row, borderWidth: 2, paddingHorizontal: space.l, paddingVertical: space.m, gap: space.xs },
-  option: { flex: 1, borderRadius: radius.row, borderWidth: 2, paddingHorizontal: space.l, paddingVertical: space.m, gap: 2 },
+  links: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: space.l },
+  option: { borderRadius: radius.row, borderWidth: 2, paddingHorizontal: space.l, paddingVertical: space.s, gap: 2 },
 });

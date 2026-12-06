@@ -1,0 +1,55 @@
+{
+  "appPolicies" : { "eula" : "", "policies" : [ { "locale" : "en_US", "policyText" : "", "policyURL" : "" } ] },
+  "identifier" : "8F0C2A51",
+  "nonRenewingSubscriptions" : [ ],
+  "products" : [
+    {
+      "displayPrice" : "14.99",
+      "familyShareable" : true,
+      "internalID" : "6833116901",
+      "localizations" : [ { "description" : "Moonday Plus, for life. No longer sold.", "displayName" : "Moonday Plus for Life", "locale" : "en_US" } ],
+      "productID" : "com.philipnader.moonday.plus.lifetime",
+      "referenceName" : "Moonday Plus for Life",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : { "_applicationInternalID" : "6833116428", "_developerTeamID" : "9QLBWXC74X", "_failTransactionsEnabled" : false, "_locale" : "en_US", "_storefront" : "USA", "_storeKitErrors" : [ ] },
+  "subscriptionGroups" : [
+    {
+      "id" : "21500001",
+      "localizations" : [ { "description" : "", "displayName" : "Moonday Plus", "locale" : "en_US" } ],
+      "name" : "Moonday Plus",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [ ], "codeOffers" : [ ], "winbackOffers" : [ ],
+          "displayPrice" : "14.99",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "6833116902",
+          "introductoryOffer" : { "internalID" : "6833116903", "numberOfPeriods" : 1, "paymentMode" : "free", "subscriptionPeriod" : "P1W" },
+          "localizations" : [ { "description" : "Every Moonday Plus feature, billed once a year.", "displayName" : "Moonday Plus Yearly", "locale" : "en_US" } ],
+          "productID" : "com.philipnader.moonday.plus.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Moonday Plus Yearly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [ ], "codeOffers" : [ ], "winbackOffers" : [ ],
+          "displayPrice" : "1.99",
+          "familyShareable" : true,
+          "groupNumber" : 2,
+          "internalID" : "6833116904",
+          "introductoryOffer" : null,
+          "localizations" : [ { "description" : "Every Moonday Plus feature, billed once a month.", "displayName" : "Moonday Plus Monthly", "locale" : "en_US" } ],
+          "productID" : "com.philipnader.moonday.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Moonday Plus Monthly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 4, "minor" : 0 }
+}
