@@ -9,7 +9,7 @@ import * as db from '../data/db';
 import { planReminders } from '../core/reminders';
 import * as notify from '../services/notify';
 import { glanceDays } from '../core/glance';
-import { shareGlance } from '../services/glance';
+import { clearGlance, shareGlance } from '../services/glance';
 import * as health from '../services/health';
 import { hasPlus } from '../core/plus';
 import { owned } from '../services/purchases';
@@ -38,7 +38,7 @@ interface App {
   saveDay: (date: DayKey, patch: Partial<DayLog>) => void;
   todayKey: DayKey;
   prediction: Prediction;
-  /** Moonday Plus is on: bought, or within the free week. */
+  /** Moonday Plus is on: a plan she pays for (free trial included), or Plus for life bought before. */
   plus: boolean;
   /** Backup and partner sharing. */
   sync: { state: 'off' | 'syncing' | 'ok' | 'offline'; lastOk?: number };
@@ -49,6 +49,12 @@ interface App {
   changePartnerCode: () => Promise<string>;
   stopSharing: () => void;
   deleteBackup: () => Promise<boolean>;
+  /**
+   * Delete all my data: her log, settings, reminders, the widget and Watch summary, Moonday's days in Apple
+   * Health, the keys for her codes, and her online backup and partner copy. Plus stays. 'offline' when the
+   * backup couldn't be reached: then nothing is deleted, so she can try again.
+   */
+  deleteAll: () => Promise<'done' | 'offline'>;
   /** Turns Apple Health on: asks permission, sends her period days, and brings in ones logged elsewhere. */
   connectHealth: () => Promise<boolean>;
   /** A partner's phone views her cycle but doesn't log. */
@@ -60,12 +66,14 @@ interface App {
 
 const Ctx = createContext<App | null>(null);
 
+/** When this run of Moonday started: an install date from this run means it is her first session. */
+const LAUNCHED_AT = Date.now();
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(() => {
     const s = { ...DEFAULT_SETTINGS, ...db.loadSettings() };
-    // the free week of Plus starts the first time Moonday opens, and is saved so a restart can't restart it
-    if (!s.plus?.trialStartedAt) {
-      s.plus = { ...s.plus, trialStartedAt: Date.now() };
+    if (s.installedAt === undefined) {
+      s.installedAt = Date.now();
       db.putSettings(s);
     }
     return s;
@@ -108,7 +116,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const s = settingsRef.current;
     if (s.sync?.role === 'partner') return;
     const now = Date.now();
-    const milestone = reviewMilestone(s, loggedCount(daysRef.current), now, s.onboarded === true);
+    const firstSession = (s.installedAt ?? now) >= LAUNCHED_AT;
+    const milestone = reviewMilestone(s, loggedCount(daysRef.current), now, s.onboarded === true, firstSession);
     if (milestone === null) return;
     setTimeout(() => {
       if (RNAppState.currentState !== 'active') return;
@@ -144,7 +153,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     notify.syncReminders(plan, partner ? { ...settings.reminders, pill: null, log: null } : settings.reminders).catch(() => {});
   }, [prediction, settings.reminders, settings.goal, settings.sync?.role]);
 
-  const plus = hasPlus(settings, Date.now());
+  const plus = hasPlus(settings);
 
   // the widget, Watch and Siri follow her log
   useEffect(() => {
@@ -422,13 +431,37 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
   const hideSnack = useCallback(() => setSnack(null), []);
 
+  const deleteAll = useCallback(async () => {
+    const sy = settingsRef.current.sync;
+    // the online copies go first: if they can't be reached, nothing is deleted yet and she can try again
+    if (sy?.role === 'owner' && vaultAvailable) {
+      if (!(await deleteBackup())) return 'offline' as const;
+    } else if (sy) {
+      endSharing();
+    }
+    if (settingsRef.current.health) await health.removeAll(daysRef.current).catch(() => {});
+    await notify.clearReminders().catch(() => {});
+    clearGlance();
+    db.clearAll();
+    daysRef.current = [];
+    setDays([]);
+    setSyncState('off');
+    // Plus belongs to her Apple ID, not to her log: it stays on
+    const fresh: Settings = { ...DEFAULT_SETTINGS, installedAt: settingsRef.current.installedAt, ...(settingsRef.current.plus?.owned ? { plus: { owned: settingsRef.current.plus.owned } } : {}) };
+    db.putSettings(fresh);
+    settingsRef.current = fresh;
+    healthOn.current = false;
+    setSettings(fresh);
+    return 'done' as const;
+  }, [deleteBackup, endSharing]);
+
   const value = useMemo<App>(
     () => ({
       settings, updateSettings, days, dayLog, saveDay, todayKey, prediction, plus, snack, showSnack, hideSnack,
-      sync: { state: syncState, lastOk: settings.sync?.lastOk }, startSharing, joinFamily, changePartnerCode, stopSharing, deleteBackup, connectHealth,
+      sync: { state: syncState, lastOk: settings.sync?.lastOk }, startSharing, joinFamily, changePartnerCode, stopSharing, deleteBackup, deleteAll, connectHealth,
       viewOnly: settings.sync?.role === 'partner',
     }),
-    [settings, updateSettings, days, dayLog, saveDay, todayKey, prediction, plus, snack, showSnack, hideSnack, syncState, startSharing, joinFamily, changePartnerCode, stopSharing, deleteBackup, connectHealth],
+    [settings, updateSettings, days, dayLog, saveDay, todayKey, prediction, plus, snack, showSnack, hideSnack, syncState, startSharing, joinFamily, changePartnerCode, stopSharing, deleteBackup, deleteAll, connectHealth],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

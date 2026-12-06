@@ -10,5 +10,7 @@ export const SNACKBAR_UNDO_MS = 10_000;
 export const SITE_URL = 'https://philipn1-sketch.github.io/Moonday';
 export const PRIVACY_URL = `${SITE_URL}/privacy`;
 export const SUPPORT_URL = `${SITE_URL}/support`;
-/** Apple's standard licence agreement, which covers Moonday's subscription terms. */
-export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+/** Moonday's terms of use, which take in Apple's standard licence agreement and set out the subscription. */
+export const TERMS_URL = `${SITE_URL}/terms`;
+/** Where help and data requests go; on the support page too. */
+export const SUPPORT_EMAIL = 'admin@quick-quote.com.au';

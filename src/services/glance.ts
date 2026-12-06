@@ -12,6 +12,21 @@ let last = '';
  * Sends the coming days to the widget (each takes over at its midnight), and today's summary to the Watch
  * and Siri. Only when something changed.
  */
+/**
+ * Delete all my data: the widget, the Watch and Siri forget her cycle until Moonday is set up again.
+ */
+export function clearGlance(): void {
+  last = '';
+  if (Platform.OS !== 'ios') return;
+  try {
+    const empty: Glance = { day: '', name: '', headline: t('Open Moonday to see your cycle.'), detail: '', phase: '', tone: 'calm', next: '', short: '' };
+    native.setGlance(JSON.stringify(empty));
+    MoondayWidget.updateTimeline([{ date: new Date(), props: { locked: true, lockedText: t('Open Moonday to see your cycle.') } }]);
+  } catch {
+    // no widget support on this phone
+  }
+}
+
 export function shareGlance(days: Glance[], plus: boolean, hidden = false): void {
   const key = JSON.stringify([days, plus, hidden]);
   if (key === last || Platform.OS !== 'ios' || days.length === 0) return;

@@ -33,3 +33,8 @@ export function putSettings(s: Settings): void {
 export function clearDays(): void {
   db.runSync('DELETE FROM days');
 }
+
+/** Delete all my data: every logged day and her settings. */
+export function clearAll(): void {
+  db.execSync('DELETE FROM days; DELETE FROM settings;');
+}

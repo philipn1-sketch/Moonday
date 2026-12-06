@@ -21,3 +21,8 @@ export async function writeDay(all: DayLog[], d: DayLog): Promise<void> {
 export async function writeAll(all: DayLog[]): Promise<void> {
   for (const d of all.filter((x) => x.flow)) await writeDay(all, d);
 }
+
+/** Delete all my data: takes every period day Moonday saved out of Health. Days other apps saved stay. */
+export async function removeAll(all: DayLog[]): Promise<void> {
+  for (const d of all.filter((x) => x.flow)) await native.saveFlow(d.date, null, false);
+}

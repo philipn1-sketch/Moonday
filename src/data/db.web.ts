@@ -20,3 +20,9 @@ export const putDay = (d: DayLog): void => write('moonday.days', [...loadDays().
 export const clearDays = (): void => write('moonday.days', []);
 export const loadSettings = (): Partial<Settings> => read('moonday.settings', {});
 export const putSettings = (s: Settings): void => write('moonday.settings', s);
+export const clearAll = (): void => {
+  try {
+    globalThis.localStorage?.removeItem('moonday.days');
+    globalThis.localStorage?.removeItem('moonday.settings');
+  } catch {}
+};

@@ -42,3 +42,9 @@ export async function syncReminders(plan: Planned[], r: Reminders): Promise<void
   if (r.pill !== null) await daily('pill', r.pill, r.discreet ? PILL_DISCREET : PILL);
   if (r.log !== null) await daily('log', r.log, LOG);
 }
+
+/** Delete all my data: every reminder Moonday scheduled, and any it already showed. */
+export async function clearReminders(): Promise<void> {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  await Notifications.dismissAllNotificationsAsync().catch(() => {});
+}

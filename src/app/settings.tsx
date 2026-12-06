@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { MonthPicker } from '../components/MonthPicker';
 import { Stepper } from '../components/Stepper';
@@ -8,7 +8,7 @@ import { Toggle } from '../components/Toggle';
 import { router } from 'expo-router';
 
 import { Card, Choice, QuietButton, Screen, T } from '../components/ui';
-import { APP_NAME, PRIVACY_URL, SUPPORT_URL } from '../config';
+import { APP_NAME, PRIVACY_URL, SITE_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '../config';
 import { plusStatus } from '../core/plus';
 import { dateOf } from '../core/days';
 import type { ClockMinutes, Goal, Reminders, Settings as S, ThemeChoice } from '../core/types';
@@ -23,7 +23,7 @@ import { radius, space, TAP, type } from '../theme';
 
 /** Who she is, what she tracks for, and how Moonday looks. */
 export default function Settings() {
-  const { settings, updateSettings, todayKey, prediction, connectHealth } = useApp();
+  const { settings, updateSettings, todayKey, prediction, connectHealth, deleteAll, showSnack } = useApp();
   const p = usePalette();
   const [picking, setPicking] = useState(false);
   const learned = prediction.stats.cycles.length >= 3;
@@ -37,6 +37,25 @@ export default function Settings() {
   const time = (label: string, m: ClockMinutes, onChange: (m: ClockMinutes) => void, testID: string) => (
     <Stepper label={label} value={m / 15} display={clock(m)} onChange={(n) => onChange(n * 15)} min={0} max={95} testID={testID} />
   );
+  // asks first, says exactly what goes, and that it can't be undone
+  const askDeleteAll = () => {
+    Alert.alert(
+      t('Delete all your data?'),
+      t('This removes your history and notes, your settings, your reminders, what the widget and Apple Watch show, the period days Moonday saved to Apple Health, and your online backup and partner copy if sharing is on. It cannot be undone. Moonday Plus stays with your Apple ID and can be restored.'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Delete'),
+          style: 'destructive',
+          onPress: async () => {
+            const r = await deleteAll().catch(() => 'offline' as const);
+            if (r === 'offline') showSnack(t("Couldn't reach your online backup, so nothing was deleted. Check the connection and try again."));
+            else router.replace('/welcome');
+          },
+        },
+      ],
+    );
+  };
   return (
     <Screen>
       <View style={styles.head}><T style={[type.title, { fontSize: 28 }]} accessibilityRole="header">{t('Settings')}</T></View>
@@ -110,7 +129,7 @@ export default function Settings() {
           style={({ pressed }) => [styles.plusRow, { backgroundColor: p.surface, opacity: pressed ? 0.85 : 1 }]}>
           <View style={{ flex: 1, gap: 2 }}>
             <T style={type.body}>{t('Moonday Plus')}</T>
-            <T tone="muted" style={type.small}>{plusStatus(settings, Date.now())}</T>
+            <T tone="muted" style={type.small}>{plusStatus(settings)}</T>
           </View>
           <T tone="muted" style={type.title}>›</T>
         </Pressable>
@@ -143,13 +162,19 @@ export default function Settings() {
 
         <View style={styles.links}>
           <QuietButton label={t('Help and support')} onPress={() => Linking.openURL(SUPPORT_URL)} testID="support" />
-          <QuietButton label={t('Privacy')} onPress={() => Linking.openURL(PRIVACY_URL)} testID="privacy" />
-        </View>
-        {Platform.OS !== 'web' && (
-          <View style={styles.links}>
+          <QuietButton label={t('Email us')} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${APP_NAME}`).catch(() => {})} testID="email" />
+          <QuietButton label={t('Privacy Policy')} onPress={() => Linking.openURL(PRIVACY_URL)} testID="privacy" />
+          <QuietButton label={t('Terms of Use')} onPress={() => Linking.openURL(TERMS_URL)} testID="terms" />
+          <QuietButton label={t('Website')} onPress={() => Linking.openURL(SITE_URL)} testID="website" />
+          {Platform.OS !== 'web' && (
             <QuietButton label={t('Rate {app}', { app: APP_NAME })} onPress={() => openStoreForReview().catch(() => {})} testID="rate" />
-          </View>
-        )}
+          )}
+        </View>
+        <T tone="muted" style={[type.small, { textAlign: 'center' }]} selectable>{SUPPORT_EMAIL}</T>
+
+        <View style={styles.links}>
+          <QuietButton label={t('Delete all my data')} tone="period" onPress={askDeleteAll} testID="delete-all" />
+        </View>
 
         <T tone="muted" style={[type.small, { textAlign: 'center' }]}>
           {t('Everything you log stays on this phone. Moonday is not a form of contraception or a medical device.')}
@@ -165,6 +190,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: space.side, paddingBottom: space.xl, gap: space.l },
   field: { minHeight: TAP, borderRadius: radius.row, paddingHorizontal: space.l },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: TAP },
-  links: { flexDirection: 'row', justifyContent: 'center', gap: space.l },
+  links: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: space.l },
   plusRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderRadius: radius.card, paddingHorizontal: space.xl, paddingVertical: space.l },
 });
