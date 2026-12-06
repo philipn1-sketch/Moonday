@@ -5,12 +5,15 @@
   },
   "build": {
     "android-apk": {
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "distribution": "internal"
     },
     "production": {
       "autoIncrement": true,
-      "environment": "production"
+      "environment": "production",
+      "node": "24.18.0"
     }
   },
   "submit": {
