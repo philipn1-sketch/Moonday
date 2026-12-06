@@ -48,6 +48,5 @@ ds-bundle/
 .design-sync/node_modules
 design/dist/
 
-# written by @bacons/apple-targets on each prebuild
-targets/watch/Assets.xcassets/
-targets/watch/Info.plist
+# @bacons/apple-targets writes targets/*/Assets.xcassets and Info.plist on each prebuild; they are kept in
+# git so the watch icon and settings travel with the code.
