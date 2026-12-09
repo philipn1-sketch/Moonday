@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state/AppState';
 import { usePalette } from '../state/theme';
 import { line, radius, space, TAP, type, wash } from '../theme';
+import { NATIVE, Tap, useReduceMotion } from './motion';
 
 type Tone = 'ink' | 'muted' | 'accent' | 'period' | 'fertile' | 'ovulation' | 'onAccent';
 
@@ -49,15 +50,15 @@ export function Screen({ children, style, maxWidth = READABLE_WIDTH }: { childre
 export function PrimaryButton({ label, onPress, hint, testID }: { label: string; onPress: () => void; hint?: string; testID?: string }) {
   const p = usePalette();
   return (
-    <Pressable
+    <Tap
       testID={testID}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityHint={hint}
-      style={({ pressed }) => [styles.primary, { backgroundColor: p.accent, opacity: pressed ? 0.85 : 1 }]}
+      style={[styles.primary, { backgroundColor: p.accent }]}
     >
       <T tone="onAccent" style={[type.title, { textAlign: 'center' }]} maxFontSizeMultiplier={1.6}>{label}</T>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -65,20 +66,20 @@ export function PrimaryButton({ label, onPress, hint, testID }: { label: string;
 export function SecondaryButton({ label, onPress, testID, strong }: { label: string; onPress: () => void; testID?: string; strong?: boolean }) {
   const p = usePalette();
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button"
-      style={({ pressed }) => [styles.secondary, { backgroundColor: strong ? p.raised : 'transparent', opacity: pressed ? 0.75 : 1 }]}>
+    <Tap testID={testID} onPress={onPress} accessibilityRole="button" dim={0.75}
+      style={[styles.secondary, { backgroundColor: strong ? p.raised : 'transparent' }]}>
       <T tone={strong ? 'ink' : 'muted'} style={{ textAlign: 'center' }}>{label}</T>
-    </Pressable>
+    </Tap>
   );
 }
 
 /** A text button that is still full height to hit. */
 export function QuietButton({ label, onPress, tone = 'muted', testID, style }: { label: string; onPress: () => void; tone?: Tone; testID?: string; style?: StyleProp<ViewStyle> }) {
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" hitSlop={8}
-      style={({ pressed }) => [styles.quiet, { opacity: pressed ? 0.6 : 1 }, style]}>
+    <Tap testID={testID} onPress={onPress} accessibilityRole="button" hitSlop={8} dim={0.6}
+      style={[styles.quiet, style]}>
       <T tone={tone}>{label}</T>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -86,10 +87,10 @@ export function QuietButton({ label, onPress, tone = 'muted', testID, style }: {
 export function PillButton({ label, onPress, testID, a11yLabel }: { label: string; onPress: () => void; testID?: string; a11yLabel?: string }) {
   const p = usePalette();
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={a11yLabel ?? label}
-      style={({ pressed }) => [styles.pill, { backgroundColor: wash(p.surface, 'B3'), opacity: pressed ? 0.75 : 1 }]}>
+    <Tap testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={a11yLabel ?? label} dim={0.75}
+      style={[styles.pill, { backgroundColor: wash(p.surface, 'B3') }]}>
       <T maxFontSizeMultiplier={1.5} numberOfLines={1} style={type.label}>{label}</T>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -140,22 +141,23 @@ export function SnackbarSlot() {
   const { snack, hideSnack } = useApp();
   const y = useRef(new Animated.Value(0)).current;
   const shownAt = useRef(0);
+  const reduce = useReduceMotion();
 
   useEffect(() => {
     if (!snack) return;
     shownAt.current = Date.now();
-    let reduce = false;
-    AccessibilityInfo.isReduceMotionEnabled().then((r) => (reduce = r)).catch(() => {});
-    y.setValue(reduce ? 1 : 0);
-    Animated.spring(y, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 0 }).start();
+    // with Reduce Motion on it fades in where it stands
+    y.setValue(0);
+    if (reduce) Animated.timing(y, { toValue: 1, duration: 150, useNativeDriver: NATIVE }).start();
+    else Animated.spring(y, { toValue: 1, useNativeDriver: NATIVE, speed: 20, bounciness: 0 }).start();
     AccessibilityInfo.announceForAccessibility(snack.message);
-  }, [snack, y]);
+  }, [snack, y, reduce]);
 
   if (!snack) return null;
   return (
     <Animated.View
       accessibilityLiveRegion="polite"
-      style={[styles.snack, { backgroundColor: p.surface, borderColor: wash(p.muted, '59'), opacity: y, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}
+      style={[styles.snack, { backgroundColor: p.surface, borderColor: wash(p.muted, '59'), opacity: y, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : 12, 0] }) }] }]}
     >
       <Text maxFontSizeMultiplier={1.6} style={[type.body, { color: p.ink, flex: 1, minWidth: 140 }]}>{snack.message}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>

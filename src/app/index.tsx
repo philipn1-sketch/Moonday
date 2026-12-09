@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CycleDial } from '../components/CycleDial';
+import { Rise, Settle, Tap } from '../components/motion';
 import { MonthView } from '../components/MonthView';
 import { PlusCard } from '../components/PlusGate';
 import { PregnancyView } from '../components/PregnancyView';
@@ -13,6 +14,7 @@ import { addDays, dateOf, diff } from '../core/days';
 import { PHASE_NAME, PHASE_TIP } from '../core/options';
 import { isEmptyDay } from '../core/sync';
 import { t, tn } from '../i18n';
+import { locked } from '../services/haptics';
 import { useApp } from '../state/AppState';
 import { FLAG_TEXT } from '../core/report';
 import { usePalette } from '../state/theme';
@@ -60,6 +62,7 @@ export default function Today() {
       showSnack(t('Removed today from your period.'), [{ label: t('Undo'), onPress: () => saveDay(todayKey, { flow: was }) }]);
     } else {
       saveDay(todayKey, { flow: 'medium' });
+      locked();
       showSnack(pr.inPeriod ? t('Logged today as a period day.') : t('Period started. Predictions updated.'), [
         { label: t('Undo'), onPress: () => saveDay(todayKey, { flow: undefined }) },
       ]);
@@ -97,11 +100,12 @@ export default function Today() {
     <Screen maxWidth={double ? 2 * PAGE_WIDTH : undefined}>
       <View style={styles.pages}>
       <View style={double ? styles.leftPage : styles.page}>
-      <View style={styles.top}>
+      <Rise style={styles.top}>
         <T tone="muted" style={type.label}>{dateOf(todayKey).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</T>
         {settings.name ? <T style={type.title}>{viewOnly ? t("{name}'s cycle", { name: settings.name }) : t('Hi {name}', { name: settings.name })}</T> : null}
-      </View>
+      </Rise>
       <ScrollView contentContainerStyle={styles.body} onLayout={(e) => setArea(e.nativeEvent.layout.width)}>
+        <Rise order={1}>
         <View style={styles.week} accessibilityLabel={t('This week')}>
           {Array.from({ length: 7 }, (_, i) => addDays(todayKey, i - 3)).map((d) => {
             const on = d === todayKey;
@@ -116,8 +120,11 @@ export default function Today() {
             );
           })}
         </View>
+        </Rise>
 
-        <View style={{ alignItems: 'center' }}>
+        <Rise order={2} style={{ alignItems: 'center' }}>
+          {/* the one big moment on Today: the dial settles when today is logged as a period day, or taken off */}
+          <Settle moment={log.flow ? 'period' : 'none'}>
           <CycleDial prediction={pr} day={todayKey} size={dial}>
             <View style={styles.centre} accessible accessibilityLabel={`${headline}. ${pr.phase ? t(PHASE_NAME[pr.phase]) : ''}`}>
               {pr.cycleDay !== null && <T tone="muted" style={type.label}>{t('Cycle day {n}', { n: pr.cycleDay })}</T>}
@@ -134,23 +141,26 @@ export default function Today() {
               )}
             </View>
           </CycleDial>
-        </View>
+          </Settle>
+        </Rise>
 
         {/* once today is logged the way back is quiet, so a second impatient tap doesn't undo it */}
-        {!viewOnly && (log.flow
+        {!viewOnly && <Rise order={3}>{log.flow
           ? <QuietButton label={t('Remove today from period')} onPress={togglePeriod} testID="period-today" />
-          : <PrimaryButton label={pr.inPeriod ? t('Log period today') : t('Log period')} onPress={togglePeriod} testID="period-today" />)}
+          : <PrimaryButton label={pr.inPeriod ? t('Log period today') : t('Log period')} onPress={togglePeriod} testID="period-today" />}</Rise>}
 
         {/* right under the button, so a tip card can't push it below the fold */}
-        {!viewOnly && <Pressable onPress={() => router.push(`/log/${todayKey}`)} testID="log-today" accessibilityRole="button"
-          style={({ pressed }) => [styles.logCard, { backgroundColor: p.surface, opacity: pressed ? 0.85 : 1 }]}>
+        {!viewOnly && <Rise order={4}><Tap onPress={() => router.push(`/log/${todayKey}`)} testID="log-today" accessibilityRole="button"
+          style={[styles.logCard, { backgroundColor: p.surface }]}>
           <View style={{ flex: 1, gap: 2 }}>
             <T style={type.title}>{t('How are you today?')}</T>
             <T tone="muted" style={type.label}>{noted ? t('Logged for today. Tap to see or change.') : t('Symptoms, mood, discharge, sex, tests and more')}</T>
           </View>
           <View style={[styles.plus, { backgroundColor: p.accent }]}><T tone="onAccent" style={type.title}>+</T></View>
-        </Pressable>}
+        </Tap></Rise>}
 
+        {/* the rest of the page follows in one step, keeping the same space between its cards */}
+        <Rise order={5} style={{ gap: space.l }}>
         {!plus && settings.goal !== 'track' && <PlusCard feature="modes" />}
 
         {chance && (
@@ -187,6 +197,7 @@ export default function Today() {
         <T tone="muted" style={[type.small, { textAlign: 'center' }]}>
           {pr.stats.confidence === 'high' ? t('Predictions are based on your last cycles.') : t('Predictions get better with each cycle you log.')}
         </T>
+        </Rise>
       </ScrollView>
       </View>
       {double && (
